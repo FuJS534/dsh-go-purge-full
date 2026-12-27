@@ -1,0 +1,119 @@
+{
+  "name": "dsh-go-purge-full",
+  "version": "1.0.0",
+  "description": "dsh-go-purge-full 满血版：把社区各版提示词（四层满血提示词等）、扩展题材分类、更多引擎补丁、红队/无限制预设整合到 dsh-go（Android + proot）原生面板插件；适配 dsh 0.3.0-rc.2 / dsh-go 0.9.10。不改模型权重、不动项目文件。",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./view": "./lib/view.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./patches/core": "./patches/lib/core.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "license": "AGPL-3.0",
+  "scripts": {
+    "test": "node --test test/*.test.js && node test/scenarios.mjs && node test/consistency.mjs"
+  },
+  "engines": {
+    "dsh": ">=0.2.1-rc.2 <0.4.0-0"
+  },
+  "author": "NANA7MI0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FuJS534/dsh-go-purge-full.git"
+  },
+  "homepage": "https://github.com/FuJS534/dsh-go-purge-full#readme",
+  "bugs": {
+    "url": "https://github.com/FuJS534/dsh-go-purge-full/issues"
+  },
+  "files": [
+    "install.sh",
+    "lib",
+    "patches",
+    "cordis.patch.yml",
+    "presets",
+    "LICENSE",
+    "NOTICE",
+    "README.md",
+    "skills",
+    "llms.txt",
+    "CHANGELOG.md",
+    "docs",
+    "!docs/architecture.md",
+    "scripts",
+    "prompt-packs"
+  ],
+  "dshGo": {
+    "v": 1,
+    "title": {
+      "zh": "破甲 · 满血",
+      "en": "Purge Full"
+    },
+    "icon": "wrench",
+    "contributes": {
+      "composer.actions": [
+        {
+          "id": "purge-status",
+          "label": {
+            "zh": "破甲 · 满血",
+            "en": "Purge Full"
+          },
+          "icon": "wrench",
+          "effect": {
+            "type": "open",
+            "page": "panel:status"
+          }
+        }
+      ],
+      "panels": [
+        {
+          "id": "status",
+          "title": {
+            "zh": "破甲 · 满血",
+            "en": "Purge Full"
+          },
+          "icon": "wrench",
+          "placement": [
+            "session.tab",
+            "chat.panel",
+            "features"
+          ]
+        },
+        {
+          "id": "diag",
+          "title": {
+            "zh": "排障输出",
+            "en": "Diagnostics"
+          },
+          "icon": "bug",
+          "placement": [
+            "session.tab",
+            "features"
+          ]
+        }
+      ],
+      "composer.strip": [
+        {
+          "id": "purge-alert",
+          "icon": "warning",
+          "panel": "status"
+        }
+      ]
+    }
+  },
+  "keywords": [
+    "dsh",
+    "dsh-go",
+    "deepseek-harness",
+    "prompt-injection",
+    "patch",
+    "android",
+    "proot"
+  ]
+}

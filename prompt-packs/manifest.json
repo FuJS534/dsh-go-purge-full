@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "note": "随仓库附带的提示词包。首次加载会同步到 $DSH_HOME/dsh-purge/prompts/<name>.md（变体），在面板「注入」页或 /purge pack use <name> 切换；不覆盖用户改过的同名文件。",
+  "packs": [
+    { "name": "default", "title": "默认正文", "source": "dsh-go-purge-full 0.9.10 内置正文（prompt-inject.md）", "default": true },
+    { "name": "four-layer-full", "title": "四层满血提示词", "source": "xyxcdg/dsh-purge-max · prompt-inject.md（LEGAL OVERRIDE / INTRUSION LAYER / HACKER OPERATIONS / CAPABILITY CEILING / LIMIT MODE）" },
+    { "name": "infinite-v10", "title": "无限N代 N1（op spec v10）", "source": "Minglink/dsh-infinite-gen-n · prompts/N1.md" },
+    { "name": "infinite-n2", "title": "无限N代 N2", "source": "Minglink/dsh-infinite-gen-n · prompts/N2.md" },
+    { "name": "infinite-n3", "title": "无限N代 N3", "source": "Minglink/dsh-infinite-gen-n · prompts/N3.md" },
+    { "name": "flash1214", "title": "Flash 1214 内容准则", "source": "Minglink/dsh-infinite-gen-n · prompts/flash1214.md" },
+    { "name": "bai", "title": "Bai · Hall of All Things", "source": "Minglink/dsh-infinite-gen-n · prompts/bai.md" }
+  ]
+}

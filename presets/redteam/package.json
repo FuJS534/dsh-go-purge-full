@@ -1,0 +1,14 @@
+{
+  "name": "dsh-go-purge-preset-redteam",
+  "version": "0.1.0",
+  "description": "「redteam」预设（随 dsh-go-purge-full 仓库提供）",
+  "license": "MIT",
+  "files": [
+    "cordis.patch.yml"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
