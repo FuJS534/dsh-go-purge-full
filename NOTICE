@@ -3,7 +3,7 @@ dsh-purge-go
 
 本发行版合并了三部分来源不同的内容：
 
-1. lib/、assets/、skills/redteam/、presets/redteam/ —— 提示词注入层
+1. lib/、assets/、cordis.patch.yml 内的预设（purge/redteam/unrestricted） —— 提示词注入层
    来自 LanJinGod/dsh-purge-go
    https://github.com/LanJinGod/dsh-purge-go
    Copyright (c) LanJinGod。AGPL-3.0。

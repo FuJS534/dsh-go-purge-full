@@ -1,3 +1,9 @@
+## 1.1.1 — 2026-12-28
+
+- 单一插件安装：三个预设（破甲 `purge`、红队 `redteam`、无限制 `unrestricted`）合并进主插件根目录 `cordis.patch.yml`，安装 `dsh-go-purge-full` 一个插件就全部注册，不再额外安装 `dsh-go-purge-preset` / `-unrestricted` / `-redteam` 三个 bundle。
+- 移除 `presets/*/package.json` 独立包与 `scripts/install-presets.sh`，`install.sh` 与原生目录同步不再携带 `presets/`。
+- 同步更新 README、docs/tools.md、docs/structure.md、NOTICE 与 llms.txt；已有 profile 若装过旧预设 bundle，删掉那三个包名即可，重启后预设仍由主插件提供。
+
 ## v1.1.0 — 2026-12-28
 
 - 按模型绑定提示词包：面板「注入」页可按模型选择提示词包（写入 state.byModel，不全局切换），新增 `/purge modelpack list|set|clear`。

@@ -61,14 +61,8 @@ patches/          patches.json（102 条）
   lib/replace-repo.sh   用新代码整份替换仓库（面板、worker、归档更新共用；先铺新的再删多余的，中途被打断也能启动）
   lib/update-archive.sh 连不上 github.com 时的归档更新入口（下载 → 解包 → 调 replace-repo.sh → 跑 install.sh）
   native-sync.mjs       只做一件事：把仓库的 lib/ 重拷一份到原生界面目录（面板「更新」在副本落后时调它，不碰补丁）
-presets/          满血版三个预设 bundle（破甲 / 无限制模式 / 红队模式）
-  purge/cordis.patch.yml  照抄 @xiaoso/dsh-tool-plus 0.3.1 的 tool-plus-ptc 预设（工具同 Tool Plus PTC 增强版），只改预设 id/名/order/description
-  purge/package.json      声明 dsh.bundle.patch；profile 用 link 依赖挂载，预设 id 为 purge
-  unrestricted/           无限制模式预设（id=unrestricted）
-  redteam/                红队模式预设（id=redteam，挂载 skills/library 技能目录）
 prompt-packs/     7 套社区提示词正文（manifest.json + *.md + categories.json + NOTICE.md）
 skills/library/   53 项 redteam / pentest / reverse / crack 技能（含 THIRD-PARTY-LICENSES）
-scripts/install-presets.sh  把三个预设 bundle 挂到 profile（--dry 可预演）
 scripts/          engine-smoke.mjs（段注册与 assemble 重排验证）· kit-check.mjs（插件规范检查，需外部 plugin-kit）
                   · embed-default-prompt.mjs（正文打包）· dump-prompt.sh（打印注入正文明文）
 test/             27 个文件，分三类：
@@ -78,7 +72,7 @@ test/             27 个文件，分三类：
                       工具名 / 文件结构 / README 锚点 / 跨文件锚点，逐项与代码对照。
                       注意它查的是「数字与锚点」，不查散文描述是否还准确——改行为后要自己核文案）
 install.sh        一键装：打补丁 → 建原生界面目录 → 写 ui.json 隐藏旧胶囊 → 装插件
-cordis.patch.yml  插件插入声明
+cordis.patch.yml  插件插入声明 + 内置三个预设（purge 破甲 / unrestricted 无限制 / redteam 红队）
 package.json      清单（name / version / engines.dsh / dsh.bundle.patch）
 LICENSE           AGPL-3.0 全文
 NOTICE            三部分来源与各自许可
@@ -89,7 +83,7 @@ CHANGELOG.md      更新日志（每个版本改了什么）
 .gitignore        排除 backup-*/ 、patch-probe.json 这类运行时产物
 ```
 
-合计 **175 个文件（含技能库与提示词包）、约 2.5 MB**（仓库内全量 = `git ls-files` + 未忽略的新增文件，含 `docs/` 下 3 张截图与 10 份说明；体积会随版本小幅变化）。
+合计 **176 个文件（含技能库与提示词包）、约 2.5 MB**（仓库内全量 = `git ls-files` + 未忽略的新增文件，含 `docs/` 下 3 张截图与 10 份说明；体积会随版本小幅变化）。
 
 **运行时才会出现的（不进 git，`ls` 能看到别以为多了）：**
 
@@ -103,7 +97,6 @@ CHANGELOG.md      更新日志（每个版本改了什么）
 
 改 `lib/` 之后必须重启引擎；改 `package.json` 会被热读。
 
-> 红队的 `skills/` 和 `presets/` **不在本仓库**——那套是独立 bundle，见 [redteam.md](redteam.md)。
 > 早期版本带过 23 个技能和 3 个预设（238 KB）：0.3.2 删掉了，0.4.0 改成另外装，
 > 所以本仓库目录里不会再有那批红队技能（本仓库的 `skills/` 只有破甲自查那一个 skill）。0.4.0 时文件数与体积从 35 / 0.87 MB 长到 37 / 1.0 MB
 > （多了 `patches/lib/core.mjs` 和 `test/core.test.js`）；0.4.8 删掉 region 门之后回到 35 / 605 KB。

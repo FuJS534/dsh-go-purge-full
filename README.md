@@ -11,7 +11,7 @@
 | **提示词包** | 7 套可切换正文：默认正文、**四层满血提示词**（xyxcdg/dsh-purge-max）、无限N代 N1/N2/N3（v10 / N2 / N3）、Flash 1214 内容准则、Bai。面板「注入」页点一行即切，或 `/purge pack list` / `/purge pack use <名字>` |
 | **题材分类扩展** | 出厂分类从 4 条扩到 **17 条**（26–42）：新增精神控制、强制、调教、NTR、病娇、人外、兽人、多元性向、恋物、性转改造、孕育、世界观角色扮演、猎奇重口；`/purge cat` 全套命令照旧可用 |
 | **更多补丁** | 补丁表由 87 条扩到 **102 条**（0.3.0-rc.2 适用 71 条），合入社区 1.9.3 / dsh-pojia 1.5.1 中适配本引擎的 15 条（遥测/分析默认关闭、system 字段提取、推理档位保留、子代理继承注入、技能回退等） |
-| **红队 / 无限制预设** | `presets/redteam`（红队模式，多阶段协作 + 子代理约束）、`presets/unrestricted`（无限制模式）、`presets/purge`（破甲模式），另附 **53 项** redteam / pentest / reverse / crack 技能库 |
+| **内置预设（单一插件）** | 装 `dsh-go-purge-full` 一个插件即注册三个预设：红队模式（多阶段协作 + 子代理约束）、无限制模式、破甲模式；另附 **53 项** redteam / pentest / reverse / crack 技能库 |
 | **原生面板** | 保留 4 页签面板（状态 / 补丁 / 注入 / 设置，可开关、还原、看状态）；注入页新增提示词包点选与分类计数 |
 | **命名** | 仓库 `FuJS534/dsh-go-purge-full`，npm 包名 / 插件名 `dsh-go-purge-full`，面板名「破甲 · 满血」（Purge Full） |
 
@@ -39,7 +39,7 @@
 
 > **主要在 DeepSeek 上验证。** 但这不是「只认 DeepSeek」——只要目标模型也是 **system 字段直达、中间没有任何中转**，system 就是唯一变量，插件效果和 DeepSeek 基本相同。差别只在注入正文开头的 ChatML 包裹标记：非 Qwen 系模型把它当普通文本，不报错也不影响注入生效。见 [换模型会怎样](#换模型会怎样)。
 >
-> 红队 / 无限制预设已随满血版附带（`presets/redteam`、`presets/unrestricted`，技能库在 `skills/library/`）；在 profile 里挂载为 bundle 并重启后，新开对话即可在「这次对话的预设」里选择。
+> 红队 / 无限制 / 破甲预设已内置于 `dsh-go-purge-full` 插件（随根目录 `cordis.patch.yml` 一起注册，技能库在 `skills/library/`）；装完这一个插件并重启后，新开对话即可在「这次对话的预设」里选择。
 
 ## 快速导航
 
@@ -450,16 +450,13 @@ sh scripts/dump-prompt.sh | sha256sum
 
 自己的覆盖层存在 `~/.dsh/dsh-purge/categories.json`，`/purge cat reset` 可清空回出厂值。
 
-#### 红队 / 无限制预设（dsh 0.3.0 预设格式）
+#### 红队 / 无限制预设（dsh 0.3.0 预设格式，已内置）
 
-仓库 `presets/` 下有三个 bundle：`purge`（破甲）、`unrestricted`（无限制模式）、`redteam`（红队模式）。用仓库自带脚本挂到当前 profile（写 `dsh.profile.bundles` + link 依赖，先备份 package.json）：
+三个预设（`purge` 破甲、`unrestricted` 无限制模式、`redteam` 红队模式）已经写进插件根目录的 `cordis.patch.yml`，**只装 `dsh-go-purge-full` 这一个插件就会一起注册**，不需要再装额外 bundle 或跑额外脚本。
 
-```sh
-cd ~/dsh-go-purge-full
-sh scripts/install-presets.sh            # 默认 profile=web；可加 --profile <名字>，--dry 只预演
-```
+装完并重启 dsh / dsh-go 后，新开对话时在「这次对话的预设」里就能选「无限制模式」「红队模式」「破甲」。红队模式随仓库附带 `skills/library/` 里的 53 项 redteam / pentest / reverse / crack 技能，用原生 `skill` 工具加载。
 
-重启 dsh / dsh-go 后，新开对话时在「这次对话的预设」里就能选「无限制模式」「红队模式」「破甲」。红队模式随仓库附带 `skills/library/` 里的 53 项 redteam / pentest / reverse / crack 技能，用原生 `skill` 工具加载。
+> 旧版本装过的 `dsh-go-purge-preset` / `-unrestricted` / `-redteam` 独立 bundle 可以移除了：从 profile 的 `dsh.profile.bundles` 和 `dependencies` 里删掉这三个包名，重启即可；预设由主插件继续提供。
 
 ---
 
@@ -597,7 +594,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge-full 就算干净
 | Node | 20+（用到 `node --check` 和 ESM） |
 | **包管理器** | **pnpm**（`dsh plugin` 底层就是调 pnpm，缺了会报 `dsh: pnpm was not found`） |
 | 运行时依赖 | 零。插件本身只用 Node 内置模块 |
-| 体积 | 175 个文件 / 约 2.5 MB（含截图、文档、技能库与提示词包；连 `.git` 一起克隆下来约 11 MB） |
+| 体积 | 176 个文件 / 约 2.5 MB（含截图、文档、技能库与提示词包；连 `.git` 一起克隆下来约 11 MB） |
 
 **引擎版本适配表**（这张表同时决定「点一键开启」和「点还原」会不会被拦）：
 
@@ -625,7 +622,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge-full 就算干净
 |---|---|---|
 | 目标 | PC 上的 DSH | dsh-go |
 | 注入方式 | 自带 `core.js`（177 KB，补丁表已拆去 `lib/patches/`），逐句改写系统提示 | 在装配环节整段替换 |
-| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **175 个文件 / 约 2.5 MB**（打包 145 文件；lib 目录 9,721 行、lib+patches 11,925 行） |
+| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **176 个文件 / 约 2.5 MB**（打包 145 文件；lib 目录 9,721 行、lib+patches 11,925 行） |
 | 补丁 | 自带（`lib/patches/` 拆成 6 个模块，83 条） | 导成 `patches.json`（102 条）+ 独立执行器 |
 | 桌面功能 | asar 解包、计划任务 | 无 |
 | 面板 | `packages/purge-panel/` 独立 Web 面板 | 原生面板（Web 版不移植，理由见[刻意不做的几件事](#刻意不做的几件事)） |
@@ -648,7 +645,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge-full 就算干净
 | `lib/asset-table.json`（正文加密副本） | 同上的正文，本仓库加了题材分类扩展的 4 行标记后重新打包 |
 | `patches/patches.json` | dsh-purge 社区维护版作者 小杨 / YuJunZhiXue（87 条基表导出；满血版追加 15 条来自 [kingcharleslzy-ai/dsh-purge](https://github.com/kingcharleslzy-ai/dsh-purge) 1.9.3 与 [superj0107/dsh-pojia](https://github.com/superj0107/dsh-pojia) 1.5.1，MIT） |
 | `prompt-packs/` | 见 [prompt-packs/NOTICE.md](prompt-packs/NOTICE.md)：xyxcdg/dsh-purge-max、Minglink/dsh-infinite-gen-n |
-| `presets/`（无限制 / 红队） | 基于 dsh-purge 社区预设骨架与 dsh 0.3.0 `standard` 预设改写 |
+| 内置预设（根目录 `cordis.patch.yml`：purge / unrestricted / redteam） | 基于 dsh-purge 社区预设骨架与 dsh 0.3.0 `standard` 预设改写 |
 | `skills/library/`（53 项技能） | [zz0089/dsh-purge-iron-go](https://github.com/zz0089/dsh-purge-iron-go)，许可证随目录内 `THIRD-PARTY-LICENSES` |
 | `patches/purge-patch.mjs`、README、包名映射 | 本仓库 |
 

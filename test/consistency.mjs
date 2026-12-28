@@ -406,6 +406,21 @@ console.log('\n【6】文件结构')
   }
 }
 
+console.log('\n【6.5】单一插件：根 cordis.patch.yml 内置三个预设')
+{
+  const yml = read('cordis.patch.yml')
+  for (const id of ['dsh-go-purge-full', 'preset-purge', 'preset-redteam', 'preset-unrestricted']) {
+    const n = (yml.match(new RegExp('(?:^|\\s)- id: ' + id + '(?:\\s|$)', 'g')) || []).length
+    if (n !== 1) fail('cordis.patch.yml 里 ' + id + ' 应恰好出现 1 次，实际 ' + n)
+  }
+  for (const name of ['purge', 'redteam', 'unrestricted']) {
+    if (!new RegExp('id: ' + name + '\\n').test(yml)) fail('cordis.patch.yml 缺预设 id：' + name)
+  }
+  if (fs.existsSync(path.join(ROOT, 'presets'))) fail('presets/ 目录应已移除（预设已并入主插件）')
+  if (fs.existsSync(path.join(ROOT, 'scripts', 'install-presets.sh'))) fail('scripts/install-presets.sh 应已移除')
+  pass('三个预设都内置在根 cordis.patch.yml，无独立 preset 包')
+}
+
 console.log('\n【6.6】文件树一致：npm 包清单 ↔ 仓库应发文件')
 {
   // issue #7 第 4 条：三条通道（npm / install.sh / 面板更新）要落到同一份文件树。

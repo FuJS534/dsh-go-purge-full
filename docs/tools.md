@@ -186,10 +186,10 @@ node --input-type=module -e "import('./lib/table-read.js').then(m => console.log
       - purge
 ```
 
-`purge` 是预设 id（`config.id`）；声明它的行 id 是 `preset-purge`（随仓库提供的「破甲」预设，目录 `presets/purge/`，工具同 `tool-plus-ptc`；profile 用 `"dsh-purge-preset": "link:<仓库>/presets/purge"` 挂载并把 `dsh-purge-preset` 加进 `dsh.profile.bundles`）。
+`purge` 是预设 id（`config.id`）；声明它的行 id 是 `preset-purge`（内置在主插件根目录 `cordis.patch.yml` 的「破甲」预设，工具同 `tool-plus-ptc`；装 `dsh-go-purge-full` 一个插件即注册，无需单独挂 bundle）。
 平时面板把提示词注入关着、补丁层常开；要用破甲时新开对话选「破甲」预设；想临时给别的预设注入，点面板「开关注入」即可。面板、状态条与 `purge_status` 的显示口径不变（仍按面板开关显示开/关）。
 
-预设的工具来源：`presets/purge/cordis.patch.yml` 照抄 `@xiaoso/dsh-tool-plus` 0.3.1 的 `presets/tool-plus-ptc.patch.yml`（Tool Plus PTC 增强版：文件/Shell 工具集替换为 `@xiaoso/dsh-tool-plus`（移植 oh-my-pi：read 单参数 file_path 内联行选择器、edit 三模式、bash/grep/glob），经 Code Mode SDK 以 `run_code` 组合多步操作；pwsh 默认禁用），只改预设 id（`purge`）、展示名（「破甲」）、description、order 与顶部注释；tool-plus 升级后需要手动同步这份副本。
+预设的工具来源：主插件 `cordis.patch.yml` 里的 `preset-purge` 段照抄 `@xiaoso/dsh-tool-plus` 0.3.1 的 `presets/tool-plus-ptc.patch.yml`（Tool Plus PTC 增强版：文件/Shell 工具集替换为 `@xiaoso/dsh-tool-plus`（移植 oh-my-pi：read 单参数 file_path 内联行选择器、edit 三模式、bash/grep/glob），经 Code Mode SDK 以 `run_code` 组合多步操作；pwsh 默认禁用），只改预设 id（`purge`）、展示名（「破甲」）、description、order 与顶部注释；tool-plus 升级后需要手动同步这份副本。
 ## 操作审计流水
 
 `~/.dsh/dsh-purge/ops-audit.jsonl`：每次 `apply` / `revert`（面板「一键开启」/「还原补丁」、`/purge`、工具、后台自动重打、`install.sh` 的 CLI、更新收尾）写一行 JSON：`{"at":"…","op":"apply","ok":true,"applied":56,"failed":0,"reason":""}`。被锁挡下时 `busy:true`；CLI 的条目多一个 `by:"cli"`。只记事实，写不进去不影响主流程。

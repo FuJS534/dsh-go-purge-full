@@ -404,7 +404,7 @@ if [ -f /etc/dsh-app/runtime.json ]; then
   # 清单里不放 assets：那份明文只在本机开发时用（改分类要从它 embed 出密文），
   # 运行时读的是 lib/categories-table.json，明文不进 git 也不进 npm 包。
   # 以前把它列成必需项，全新 clone 和 npm 包里都没有它，第 2 步会直接 die。
-  for f in LICENSE NOTICE README.md CHANGELOG.md cordis.patch.yml docs install.sh lib patches presets prompt-packs skills package.json; do
+  for f in LICENSE NOTICE README.md CHANGELOG.md cordis.patch.yml docs install.sh lib patches prompt-packs skills package.json; do
     if [ ! -e "$HERE/$f" ]; then
       FAILED="$FAILED $f(源里没有)"
       continue
