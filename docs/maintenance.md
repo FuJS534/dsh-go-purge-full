@@ -43,3 +43,25 @@ fi
   - `kingcharleslzy-ai/dsh-purge/lib/patches/*.mjs` → `$DSH_HOME/dsh-purge/upstream/patches/*.mjs` + 解析出的 `.json`
 - 上游补丁只落入本地库供审阅/后续合入，不自动改引擎文件；所有网络失败静默。
 - 状态：`$DSH_HOME/dsh-purge/upstream/manifest.json`、`state.upstreamLastStatus`。
+
+## GitHub Actions 持续维护（maintain.yml）
+
+`.github/workflows/maintain.yml` 在以下时机运行：
+
+- 推送到 `main`、对 `main` 的 Pull Request；
+- 每周一 09:00（Asia/Tokyo，即 UTC 周一 00:00）定时检查。
+
+流程只做两件事，单 node 24、无矩阵、无 cache、无 artifacts，每个 job `timeout-minutes: 5`，尽量压低 Actions 用量：
+
+1. **测试 job**：跑 `npm test`（单元测试 + 场景测试 + 一致性检查）。场景测试需要本机的引擎备份，CI 上没有备份时会明确打印 `[跳过]` 并计入 skipped，不会假装通过。
+2. **引擎版本检查 job**（push / cron）：从 npm 读 `@deepseek-ai/dsh` 最新版本，和 `patches/lib/core.mjs` 的 `SUPPORTED_ENGINES` 对比；不在清单里就自动建一个 issue（`GITHUB_TOKEN` + `gh issue create`，同一版本已有 open issue 时跳过），提醒按新版本适配补丁和版本表。
+
+### 清理旧 workflow run
+
+GitHub 会保留 workflow run 的日志，长期积累会占存储配额。定期删除 30 天前的 run：
+
+```bash
+GH_TOKEN=<token> bash scripts/cleanup-workflow-runs.sh FuJS534/dsh-go-purge-full 30
+```
+
+也可以把仓库 Settings → Actions → General 的 Artifact and log retention 调到 30 天，配合脚本让用量贴近 0。

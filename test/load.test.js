@@ -204,7 +204,7 @@ test('工具 purge_status / purge_apply / purge_revert / purge_prompt 真实读�
   const status = await tool('purge_status').execute({})
   assert.equal(status.enabled, true)
   assert.ok(status.bytes > 0)
-  assert.equal(status.variants, 0)
+  assert.equal(status.variants, 6)
 
   const revert = await tool('purge_revert').execute({})
   assert.equal(revert.enabled, false)

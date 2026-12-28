@@ -1,0 +1,67 @@
+name: Maintain
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 0 * * 1'
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: maintain-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run tests
+        run: npm test
+
+  engine-version-check:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check latest engine version against supported list
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          latest="$(npm view @deepseek-ai/dsh version | tr -d '[:space:]')"
+          echo "latest @deepseek-ai/dsh: ${latest}"
+          supported="$(node --input-type=module -e "import { SUPPORTED_ENGINES } from './patches/lib/core.mjs'; console.log(SUPPORTED_ENGINES.join(' '))")"
+          echo "supported: ${supported}"
+          if [[ " ${supported} " == *" ${latest} "* ]]; then
+            echo "engine ${latest} is already supported"
+            exit 0
+          fi
+          title="维护：检测到未适配的引擎版本 @deepseek-ai/dsh@${latest}"
+          existing="$(gh issue list --state open --limit 100 --json title --jq '.[].title' || true)"
+          if [[ "${existing}" == *"${title}"* ]]; then
+            echo "issue already open: ${title}"
+            exit 0
+          fi
+          body_file="$(mktemp)"
+          cat > "${body_file}" <<EOF
+          每周维护检查发现 npm 上 \`@deepseek-ai/dsh\` 的最新版本 **${latest}** 不在 \`SUPPORTED_ENGINES\` 里。
+
+          - 当前已适配：${supported}
+          - 需要做的事：确认新版本锚点是否兼容，更新 \`patches/patches.json\` / \`patches/lib/core.mjs\` 的适配表、补丁与 \`CHANGELOG.md\`，再推送 main。
+          - 本 issue 由 GitHub Actions（\`.github/workflows/maintain.yml\`）自动创建，同一版本只建一次。
+          EOF
+          gh issue create --title "${title}" --body-file "${body_file}"
