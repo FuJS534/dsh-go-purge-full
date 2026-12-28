@@ -9,6 +9,7 @@ import { runPurge } from '../lib/commands.js'
 import { seedInject } from '../lib/prompt.js'
 import { injectPath } from '../lib/home.js'
 import { listPatchBackups, mirrorBackup, patchApply, patchRevert } from '../lib/ops.js'
+import { hasEngine, SKIP_NO_ENGINE } from './engine-guard.mjs'
 
 // 隔离仓库根（listPatchBackups/snapshots 默认会扫 repo 根的 backup-*）
 process.env.DSH_PURGE_REPO_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'purge-cmd-repo-'))
@@ -17,7 +18,8 @@ function tempHome() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'purge-cmd-'))
 }
 
-test('status --json：可解析且补丁行字段齐', () => {
+test('status --json：可解析且补丁行字段齐', (t) => {
+  if (!hasEngine()) return t.skip(SKIP_NO_ENGINE)
   const home = tempHome()
   const out = runPurge('status --json', { home, config: {} })
   const j = JSON.parse(out)
@@ -49,7 +51,8 @@ test('prompt hash：输出当前正文的 sha256', () => {
   assert.ok(out.includes(want), out)
 })
 
-test('snapshots：列出快照；restore 对不存在的名字报错', () => {
+test('snapshots：列出快照；restore 对不存在的名字报错', (t) => {
+  if (!hasEngine()) return t.skip(SKIP_NO_ENGINE)
   const home = tempHome()
   const out = runPurge('snapshots', { home, config: {} })
   assert.ok(out.startsWith('补丁快照') || out.includes('没有补丁快照'))
@@ -133,7 +136,8 @@ test('patchRevert：有活动锁时返回 busy，不写引擎', () => {
   assert.match(String(r.errors[0] && r.errors[0].error), /另一个补丁任务/)
 })
 
-test('操作审计：patchApply / patchRevert 写 ops-audit.jsonl', () => {
+test('操作审计：patchApply / patchRevert 写 ops-audit.jsonl', (t) => {
+  if (!hasEngine()) return t.skip(SKIP_NO_ENGINE)
   const home = tempHome()
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'purge-root-'))
   const f = path.join(home, 'dsh-purge', 'ops-audit.jsonl')
@@ -148,7 +152,8 @@ test('操作审计：patchApply / patchRevert 写 ops-audit.jsonl', () => {
   assert.equal(lines[lines.length - 1].ok, false)
 })
 
-test('listPatchBackups：不完整的假备份被标为不可用', () => {
+test('listPatchBackups：不完整的假备份被标为不可用', (t) => {
+  if (!hasEngine()) return t.skip(SKIP_NO_ENGINE)
   const home = tempHome()
   const dir = path.join(home, 'dsh-purge', 'patch-backup', '20260101000000')
   fs.mkdirSync(path.join(dir, 'files'), { recursive: true })

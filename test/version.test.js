@@ -6,6 +6,7 @@ import path from 'node:path'
 
 import { RUNNING_VERSION, diskVersion, versionMismatch } from '../lib/version.js'
 import { collect, buildView, isTempPath } from '../lib/dshgo.js'
+import { hasEngine, SKIP_NO_ENGINE } from './engine-guard.mjs'
 
 function tempHome() {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'purge-go-ver-'))
@@ -20,7 +21,8 @@ test('运行态版本与磁盘版本同步时，不误报不一致', () => {
   assert.equal(versionMismatch(), false)
 })
 
-test('面板：更新后没重启时摘要必须最优先提示', () => {
+test('面板：更新后没重启时摘要必须最优先提示', (t) => {
+  if (!hasEngine()) return t.skip(SKIP_NO_ENGINE)
   // 平板实测过的场景：磁盘已 0.7.5、进程里还是旧模块，
   // 界面显示新版本 → 用户以为修好了，实际行为还是旧的。
   const home = tempHome()
@@ -81,7 +83,8 @@ test('原生副本滞后：状态条要提示，主状态行说清怎么修', ()
   assert.equal(view.buttonItems[0].label, '重读', '第一个按钮固定是重读，不再被顶掉')
 })
 
-test('原生副本一致 / 不存在：都不该报警', () => {
+test('原生副本一致 / 不存在：都不该报警', (t) => {
+  if (!hasEngine()) return t.skip(SKIP_NO_ENGINE)
   const home = tempHome()
   const dir = path.join(home, 'dsh-go', 'plugins', 'dsh-go-purge-full')
   fs.mkdirSync(dir, { recursive: true })
