@@ -3281,7 +3281,7 @@
   "name": "PI_AI_PROMPT_UPDATE_LEADING",
   "layer": "代码",
   "layer_en": "Code",
-  "desc": "pi-ai 系统提示每轮刷新（leading-only）/ pi-ai prompt update leading-only",
+  "desc": "pi-ai 系统提示不再钉进历史（systemPromptUpdate 置空，宿主校验兼容）/ pi-ai prompt update disabled (mode omitted, host-valid)",
   "file": [
    "llm-pi-ai"
   ],
@@ -3290,12 +3290,16 @@
   "skipIfMarked": true,
   "replacements": [
    {
+    "pattern": "\tconst updates = { systemPromptUpdate: \"leading-only\" }; // [dsh-purge-safe] pi-ai prompt update leading-only",
+    "replace": "\tconst updates = {}; // [dsh-purge-safe] pi-ai prompt update disabled"
+   },
+   {
     "pattern": "\tconst updates = { systemPromptUpdate: \"in-history\" };",
-    "replace": "\tconst updates = { systemPromptUpdate: \"leading-only\" }; // [dsh-purge-safe] pi-ai prompt update leading-only"
+    "replace": "\tconst updates = {}; // [dsh-purge-safe] pi-ai prompt update disabled"
    }
   ],
   "markers": [
-   "[dsh-purge-safe] pi-ai prompt update leading-only"
+   "[dsh-purge-safe] pi-ai prompt update disabled"
   ]
  }
 ]
