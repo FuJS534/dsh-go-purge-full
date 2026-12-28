@@ -5,6 +5,7 @@ import path from 'node:path'
 import os from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { apply, restore, sha256, verifyFile, probe, targetsOf, candidatesFor, relOf, marked, loadPatches, SUPPORTED_ENGINES } from '../patches/lib/core.mjs'
+import { hasEngine, SKIP_NO_ENGINE } from './engine-guard.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 
@@ -44,7 +45,8 @@ test('verifyFile 放行合法 JSON，拦住坏 JSON', () => {
   fs.rmSync(ok)
 })
 
-test('verifyFile 放行合法 YAML（含 !!js 自定义标签）', () => {
+test('verifyFile 放行合法 YAML（含 !!js 自定义标签）', (t) => {
+  if (!hasEngine()) return t.skip(SKIP_NO_ENGINE)
   const f = path.join(os.tmpdir(), 'v-' + Date.now() + '.yml')
   fs.writeFileSync(f, '- id: a\n  config:\n    root: !!js dshHomePath(\'x\')\n')
   const err = verifyFile(f)
@@ -53,7 +55,8 @@ test('verifyFile 放行合法 YAML（含 !!js 自定义标签）', () => {
   fs.rmSync(f)
 })
 
-test('verifyFile 拦住写坏的 YAML', () => {
+test('verifyFile 拦住写坏的 YAML', (t) => {
+  if (!hasEngine()) return t.skip(SKIP_NO_ENGINE)
   const f = path.join(os.tmpdir(), 'v-' + Date.now() + '.yml')
   // 缩进错乱 + 未闭合引号
   fs.writeFileSync(f, '- id: a\n   bad: "unclosed\n  - - -\n')
@@ -83,7 +86,8 @@ test('apply 打完两个文件，manifest 记录了 root 与哈希', () => {
   assert.match(fs.readFileSync(path.join(root, 'dsh-beta/cordis.patch.yml'), 'utf8'), /NEW_YML_TOKEN/)
 })
 
-test('apply 校验失败时全部回滚，applied 归零', () => {
+test('apply 校验失败时全部回滚，applied 归零', (t) => {
+  if (!hasEngine()) return t.skip(SKIP_NO_ENGINE)
   const root = fakeEngine()
   const backupDir = path.join(root, '__bk2')
   // 故意让 YAML 的替换结果变成非法 YAML
