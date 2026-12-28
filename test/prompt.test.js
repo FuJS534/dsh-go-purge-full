@@ -64,20 +64,20 @@ test('resolveInject：优先级 byModel > 变体 > prompt-inject.md > 内置', (
   fs.mkdirSync(path.dirname(injectPath(home)), { recursive: true })
   fs.writeFileSync(injectPath(home), 'FILE BODY\n', 'utf8')
   assert.deepEqual(
-    { source: resolveInject(home, { state: readState(home) }).source, text: resolveInject(home, { state: readState(home) }).text },
+    { source: resolveInject(home, { state: readState(home), hardshell: false }).source, text: resolveInject(home, { state: readState(home), hardshell: false }).text },
     { source: 'prompt-inject.md', text: 'FILE BODY' },
   )
 
   // 变体优先于文件
   writeVariant(home, 'tight', 'VARIANT BODY')
   writeState(home, { variant: 'tight' })
-  assert.equal(resolveInject(home, { state: readState(home) }).text, 'VARIANT BODY')
+  assert.equal(resolveInject(home, { state: readState(home), hardshell: false }).text, 'VARIANT BODY')
 
   // byModel 优先于当前变体
   // 键用原始模型名：state 里存的是 model 原样，不按文件名清洗（清洗会把中文压成 default）
   setModelVariant(home, 'vendor/model:free', 'perModel')
   writeVariant(home, 'perModel', 'PER MODEL BODY')
-  const resolved = resolveInject(home, { state: readState(home), model: 'vendor/model:free' })
+  const resolved = resolveInject(home, { state: readState(home), model: 'vendor/model:free', hardshell: false })
   assert.equal(resolved.text, 'PER MODEL BODY')
   assert.equal(resolved.source, 'variant:model')
   assert.equal(resolved.variant, 'perModel')

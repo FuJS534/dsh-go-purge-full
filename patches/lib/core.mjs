@@ -50,6 +50,7 @@ export function detectRoot(explicit) {
   if (fromArg) return fromArg;
   const candidates = [
     "/opt/dsh/node_modules/@deepseek-ai",
+    "/usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai",
     path.join(os.homedir(), ".npm-global/lib/node_modules/@deepseek-ai"),
     "/usr/local/lib/node_modules/@deepseek-ai",
     "/usr/lib/node_modules/@deepseek-ai",
@@ -412,6 +413,13 @@ export function appVersion() {
 /** 插件当前适配的引擎版本。加新的就在这儿加一行，README 那张表跟着改。 */
 export const SUPPORTED_ENGINES = ['0.2.2-rc.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4']
 
+/** 版本是否在适配清单内；extra 为插件自愈验证后追加的版本。 */
+export function isSupportedEngine(version, extra) {
+  if (!version) return true;
+  if (SUPPORTED_ENGINES.includes(version)) return true;
+  return Array.isArray(extra) && extra.includes(version);
+}
+
 export function engineInfo(root) {
   return { version: engineVersion(root), app: appVersion() };
 }
@@ -488,7 +496,7 @@ export function apply(root, opts = {}) {
   // 用户按 README 重跑一次 install.sh，正好做了面板劝他别做的事。
   // 放在 core.apply 里，两条路都绕不过去。
   const version = engineVersion(root);
-  if (version && !SUPPORTED_ENGINES.includes(version)) {
+  if (version && !isSupportedEngine(version, opts.extraSupported)) {
     return {
       backupDir: dry ? null : "",
       applied: 0,
@@ -895,7 +903,7 @@ export function restore(backupDir, opts = {}) {
   //   ③ 引擎版本变了、且没适配过 → 拒绝还原，并明确告诉用户：这时候点一键开启可能把引擎弄崩。
   const appMismatch = Boolean(backupApp && currentApp && backupApp !== currentApp);
   const engineMismatch = Boolean(backupVersion && currentVersion && backupVersion !== currentVersion);
-  const engineSupported = engineMismatch && SUPPORTED_ENGINES.includes(currentVersion);
+  const engineSupported = engineMismatch && isSupportedEngine(currentVersion, opts.extraSupported);
   if (engineMismatch && !engineSupported) {
     // ③ 没适配过这个引擎：拒绝，并且说清风险。
     // 这时候让用户去点「一键开启」是危险的——补丁按旧版代码写，打到新版上可能把引擎弄崩。
