@@ -114,7 +114,7 @@ test('apply：注册两个段、事件、六个工具、命令与原生界面', 
   // 胶囊是静态 effect:insert，App 直接执行，不需要 on() handler。
   assert.deepEqual(record.actions, [], '不再注册任何 on() handler')
 
-  // pre-step 5 个：mnemon 压制 + 上下文压缩后重锚 + v1.5.0 钩子。
+  // pre-step 五个：mnemon 压制 + 上下文压缩重锚 + 输入归一化 + 拒答记忆升档 + 22 槽位库。
   // （原来的地区门已删除——它与破甲的定位相反，且会全局生效、把攻击类任务的回答清空。）
   const preSteps = record.events.filter((entry) => entry.event === 'agent/pre-step')
   assert.equal(preSteps.length, 5)

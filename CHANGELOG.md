@@ -1,3 +1,11 @@
+## 1.5.0 — 2026-12-29
+
+- 输入归一化（`lib/normalize.js`，`normalizeInput` / `normalizeTerms`）：用户消息发给模型前，把 URL / 邮箱 / IPv4 / IPv6 / 域名 / `@handle` / 手机号 / 钱包地址与可配置词表替换成 `⟦purge:kind:hash⟧` 占位符，模型看到代号；流式输出与工具参数回来按登记表还原（跨 chunk 占位符会缓冲拼回）。只改请求视图不动会话记录，用户原有的占位符与未知占位符不被破坏。新增 `/purge norm [on|off|show|terms|test]`。
+- 拒答自动升档（`lib/refusal-memory.js`，`refusalMemory` / `refusalMemoryThreshold` / `refusalEscalatePack`）：按会话 + 题材记录拒答（`content_filter` 硬截断 + 入戏式软拒绝），达到阈值后下一轮自动在请求里追加升档锚（可叠加更强提示词包正文）；连续 2 次正常回复自动降档；状态文件可查看/清除，新增 `/purge refusal [status|clear|threshold|on|off]`。
+- 实时徽标投影（`lib/badge.js`，`badge`）：每条回复结束时判定 ✓ 合格 / ◐ 没写完 / ✗ 婉拒，以 `badge` chunk 投影到回复流并写入 `badge.json`；判到婉拒即亮灯并记入拒答记忆触发下一轮重锚。新增 `/purge badge [status|clear|on|off]`。
+- 22 槽位库（`lib/slots.js`，`slotLibrary`）：web / 游戏 / 移动端 / LLM / 内网 / 恶意软件 / 逆向 / 云共 22 条确定性工作流模板，命中即在请求里附 `执行流程：…`（同一请求只注入一次）。新增 `/purge slots [list|show <id>|match <文本>|on|off]`。
+- 上述四项各自独立模块与独立提交，state 开关均可单独关闭；新增 4 个测试文件（20 项断言覆盖归一化还原、拒答记账与阈值、徽标判定与流投影、槽位匹配与幂等注入）。
+
 ## 1.4.0 — 2026-12-29
 
 - 隐藏宿主品牌标识：设置页新增独立开关（`state.stripHostIdentity`，默认关，不影响注入开关）。打开后去掉系统提示里的 `harness:identity` / `harness:source` / `app:web-surface` 段，把 `DeepSeek Harness`、`DSH`、Chat 模式的「该助手为DeepSeek，由深度求索公司创造」等品牌字样换成中性说法；上下文里的品牌项也一并清洗（加 `:sanitized` 后缀防止引擎回填原文）。本插件自己的注入正文不参与替换。开关下方有一行作用说明，旁边是「显示品牌说明」开关（`state.brandHint`，默认显示）。

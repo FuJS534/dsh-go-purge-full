@@ -48,13 +48,17 @@ README 现在只有 9 章，从「安装」一路读到「来源」即可。下�
 ```
 docs/             截图 3 张（panel-status.jpg 面板 · app-all-features.jpg 与 app-terminal.jpg 安装步骤）
                   + 说明 10 份（install / tools / patches / states / restore / troubleshooting / structure / redteam / history-scrub / ios）
-lib/              注入层与原生界面：40 个 .js 模块 + 2 个数据文件（早期部分模块来自 LanJinGod，其余是本仓库加的）
+lib/              注入层与原生界面：44 个 .js 模块 + 2 个数据文件（早期部分模块来自 LanJinGod，其余是本仓库加的）
   packs.js          满血版：提示词包 manifest → $DSH_HOME/dsh-purge/prompts/ 变体同步与切换
   streamretry.js    流式首 400 字无感拒答重试（挂在 llm/stream waterfall）
   reanchor.js       上下文压缩后重锚核心注入指令（agent/pre-step + compaction/end）
   selfcheck.js      /purge check 自检摘要
   rewind.js         /rw 回退上一轮（surfaceOp.replace）与面板回退按钮的会话查找
   autoretry.js      请求失败自动重试（agent/request-error / agent/request-finish）
+  normalize.js      输入归一化：敏感实体换占位符，输出流式还原（agent/pre-step + llm/stream）
+  refusal-memory.js 拒答记忆与同题材自动升档（agent/status + agent/pre-step）
+  badge.js          实时徽标投影：✓ 合格 / ◐ 没写完 / ✗ 婉拒（llm/stream 收尾 badge chunk）
+  slots.js          22 槽位库：常见任务确定性工作流模板（agent/pre-step）
   asset-table.json  正文密文（原始 md 不进仓库，解出来的办法见 docs/tools.md）
   backup-files.js   备份缺哪些文件（prepare 与 topup 共用这一份，别再造第二份）
 assets/           只在本机开发时存在（categories.json、default-prompt.md 明文源，都不进 git）。
@@ -70,8 +74,8 @@ prompt-packs/     7 套社区提示词正文（manifest.json + *.md + categories
 skills/library/   53 项 redteam / pentest / reverse / crack 技能 + 零界共享知识库（lingjie-knowledge-fleet）与 3 个技能（含 THIRD-PARTY-LICENSES）
 scripts/          engine-smoke.mjs（段注册与 assemble 重排验证）· kit-check.mjs（插件规范检查，需外部 plugin-kit）
                   · embed-default-prompt.mjs（正文打包）· dump-prompt.sh（打印注入正文明文）
-test/             35 个文件，分三类：
-                    · 单元测试 32 个（*.test.js，node --test 跑）
+test/             39 个文件，分三类：
+                    · 单元测试 36 个（*.test.js，node --test 跑）
                     · 场景测试 scenarios.mjs（造真实故障状态，验用户看到的那句话对不对）
                     · 一致性检查 consistency.mjs（版本号 / 面板描述 / 补丁数字 / 状态词 /
                       工具名 / 文件结构 / README 锚点 / 跨文件锚点，逐项与代码对照。
@@ -88,7 +92,7 @@ CHANGELOG.md      更新日志（每个版本改了什么）
 .gitignore        排除 backup-*/ 、patch-probe.json 这类运行时产物
 ```
 
-合计 **372 个文件（含技能库与提示词包）、约 3.1 MB**（仓库内全量 = `git ls-files` + 未忽略的新增文件，含 `docs/` 下 3 张截图与 10 份说明；体积会随版本小幅变化）。
+合计 **380 个文件（含技能库与提示词包）、约 3.1 MB**（仓库内全量 = `git ls-files` + 未忽略的新增文件，含 `docs/` 下 3 张截图与 10 份说明；体积会随版本小幅变化）。
 
 **运行时才会出现的（不进 git，`ls` 能看到别以为多了）：**
 
