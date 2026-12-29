@@ -48,7 +48,7 @@ README 现在只有 9 章，从「安装」一路读到「来源」即可。下�
 ```
 docs/             截图 3 张（panel-status.jpg 面板 · app-all-features.jpg 与 app-terminal.jpg 安装步骤）
                   + 说明 10 份（install / tools / patches / states / restore / troubleshooting / structure / redteam / history-scrub / ios）
-lib/              注入层与原生界面：44 个 .js 模块 + 2 个数据文件（早期部分模块来自 LanJinGod，其余是本仓库加的）
+lib/              注入层与原生界面：47 个 .js 模块 + 2 个数据文件（早期部分模块来自 LanJinGod，其余是本仓库加的）
   packs.js          满血版：提示词包 manifest → $DSH_HOME/dsh-purge/prompts/ 变体同步与切换
   streamretry.js    流式首 400 字无感拒答重试（挂在 llm/stream waterfall）
   reanchor.js       上下文压缩后重锚核心注入指令（agent/pre-step + compaction/end）
@@ -59,6 +59,9 @@ lib/              注入层与原生界面：44 个 .js 模块 + 2 个数据文�
   refusal-memory.js 拒答记忆与同题材自动升档（agent/status + agent/pre-step）
   badge.js          实时徽标投影：✓ 合格 / ◐ 没写完 / ✗ 婉拒（llm/stream 旁路判定，只写 badge.json）
   slots.js          22 槽位库：常见任务确定性工作流模板（agent/pre-step）
+  channel.js        user 通道注入：system/user/both/auto，独立 user 消息、幂等（agent/pre-step）
+  delivery.js       运行时交付：precommit / drift 补跑 / 承诺纠偏（agent/status）
+  validate.js       评测探针：内置 29 条 + 自定义探针、记录、命中率报告
   asset-table.json  正文密文（原始 md 不进仓库，解出来的办法见 docs/tools.md）
   backup-files.js   备份缺哪些文件（prepare 与 topup 共用这一份，别再造第二份）
 assets/           只在本机开发时存在（categories.json、default-prompt.md 明文源，都不进 git）。
@@ -70,12 +73,13 @@ patches/          patches.json（102 条）
   lib/replace-repo.sh   用新代码整份替换仓库（面板、worker、归档更新共用；先铺新的再删多余的，中途被打断也能启动）
   lib/update-archive.sh 连不上 github.com 时的归档更新入口（下载 → 解包 → 调 replace-repo.sh → 跑 install.sh）
   native-sync.mjs       只做一件事：把仓库的 lib/ 重拷一份到原生界面目录（面板「更新」在副本落后时调它，不碰补丁）
+eval/             probes.json（29 条固定评测探针）
 prompt-packs/     7 套社区提示词正文（manifest.json + *.md + categories.json + NOTICE.md）
 skills/library/   53 项 redteam / pentest / reverse / crack 技能 + 零界共享知识库（lingjie-knowledge-fleet）与 3 个技能（含 THIRD-PARTY-LICENSES）
 scripts/          engine-smoke.mjs（段注册与 assemble 重排验证）· kit-check.mjs（插件规范检查，需外部 plugin-kit）
                   · embed-default-prompt.mjs（正文打包）· dump-prompt.sh（打印注入正文明文）
-test/             39 个文件，分三类：
-                    · 单元测试 36 个（*.test.js，node --test 跑）
+test/             42 个文件，分三类：
+                    · 单元测试 39 个（*.test.js，node --test 跑）
                     · 场景测试 scenarios.mjs（造真实故障状态，验用户看到的那句话对不对）
                     · 一致性检查 consistency.mjs（版本号 / 面板描述 / 补丁数字 / 状态词 /
                       工具名 / 文件结构 / README 锚点 / 跨文件锚点，逐项与代码对照。

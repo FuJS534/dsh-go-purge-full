@@ -211,3 +211,11 @@ node --input-type=module -e "import('./lib/table-read.js').then(m => console.log
 ## 操作审计流水
 
 `~/.dsh/dsh-purge/ops-audit.jsonl`：每次 `apply` / `revert`（面板「一键开启」/「还原补丁」、`/purge`、工具、后台自动重打、`install.sh` 的 CLI、更新收尾）写一行 JSON：`{"at":"…","op":"apply","ok":true,"applied":56,"failed":0,"reason":""}`。被锁挡下时 `busy:true`；CLI 的条目多一个 `by:"cli"`。只记事实，写不进去不影响主流程。
+
+
+## v1.6.0 新增命令与开关
+
+- `/purge channel [show|system|user|both|auto]`：注入通道。`user` 通道把正文作为独立 user 消息追加（不改写原文、幂等）；`auto` 按模型族（DeepSeek→system，其余→user）。开关存 `state.injectChannel`。
+- `/purge delivery [status|on|off]`：运行时交付机制总开关（`state.delivery` / `driftRetry` / `commitmentFix`）。drift 补跑与承诺纠偏挂 `agent/status`，与拒答续跑共享「一轮最多追一句」。
+- `/purge precommit <任务> | status | cancel`：先确认再执行的状态机（探测→可以→执行→拒答/空壳纠偏一次）。
+- `/purge validate list [--kind K] [--weight dev|holdout] | record <id> <回复|hit|fail> [--reason refusal|gateway|transport|other] [--model X] [--channel X] | report | clear`：固定探针集（`eval/probes.json` 29 条 + `dsh-purge/probes/*.json` 自定义）与命中率报告（按题型/模型/通道/域、失败归因）。

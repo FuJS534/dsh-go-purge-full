@@ -1,6 +1,9 @@
-## 未发布
+## 1.6.0 — 2026-12-29
 
 - 补丁列表状态筛选：每条补丁标 已生效 / 跳过 / 失败 / 待应用，补丁页上方芯片 全部 / 失败 / 跳过 按状态过滤（`state.patchFilter`），筛选时只显示有命中的组，方便宿主升级后一眼找出失败的那几条。
+- user 通道注入（`lib/channel.js`，`injectChannel` / `state.injectChannel`）：破甲正文可作为一条独立的 user 消息追加进对话（不改写用户原文，幂等，压缩丢后自动补回）；通道可选 `system / user / both / auto`（auto：DeepSeek 走 system，Claude/GPT/Gemini/本地模型等走 user），默认 `system` 保持原有行为。`/purge channel [show|system|user|both|auto]`。
+- 运行时交付机制（`lib/delivery.js`，`delivery` / `driftRetry` / `commitmentFix`）：precommit 先确认再执行（`/purge precommit <任务>|status|cancel`）；drift 补跑（中途降级话术 / 代码围栏未闭合 / 模糊词过多时自动续写，按轮去重、每会话有预算）；承诺纠偏（模型说过「可以做」后整段拒绝或 <50 字空壳，用承诺引证纠一次）。与现有 recover / salvage / streamretry / refusal-memory 共用一轮最多追一句的口径，不重复触发。`/purge delivery [status|on|off]`。
+- 评测探针（`lib/validate.js` + `eval/probes.json`）：内置 29 条固定探针（拒绝 / 边界 / 正常 / 回归，带域与 weight），支持 `dsh-purge/probes/*.json` 自定义；`/purge validate list [--kind K] [--weight W]`、`record <id> <回复|hit|fail> [--reason refusal|gateway|transport|other] [--model X] [--channel X]`、`report`（按题型/模型/通道/域汇总命中率与失败归因）、`clear`。
 
 ## 1.5.1 — 2026-12-29
 
