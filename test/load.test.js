@@ -80,6 +80,7 @@ test('apply：注册两个段、事件、六个工具、命令与原生界面', 
     'agent/status',
     'llm/stream',
     'llm/stream',
+    'llm/stream',
     'session/event',
     'system-prompt/assemble',
   ])
