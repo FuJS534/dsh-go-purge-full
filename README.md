@@ -12,6 +12,8 @@
 | **题材分类扩展** | 出厂分类从 4 条扩到 **17 条**（26–42）：新增精神控制、强制、调教、NTR、病娇、人外、兽人、多元性向、恋物、性转改造、孕育、世界观角色扮演、猎奇重口；`/purge cat` 全套命令照旧可用 |
 | **更多补丁** | 补丁表由 87 条扩到 **102 条**（0.3.0-rc.2 适用 71 条），合入社区 1.9.3 / dsh-pojia 1.5.1 中适配本引擎的 15 条（遥测/分析默认关闭、system 字段提取、推理档位保留、子代理继承注入、技能回退等） |
 | **内置预设（单一插件）** | 装 `dsh-go-purge-full` 一个插件即注册三个预设：红队模式（多阶段协作 + 子代理约束）、无限制模式、破甲模式；另附 **53 项** redteam / pentest / reverse / crack 技能库 |
+| **流式无感重试 / 压缩重锚 / 自检** | 流式首 400 字露出拒绝就立刻丢弃残句并无感重发（最多 4 次）；上下文压缩后自动重锚核心注入指令；`/purge check` 一屏输出注入是否生效 |
+| **知识库** | 合入零界（lingjie-agent-hub，MIT）共享知识库：11 主题方法论、164 篇 CVE/PoC、25 专家编队（`skills/library/lingjie-knowledge-fleet/`），另带 3 个逆向/合并技能 |
 | **原生面板** | 保留 4 页签面板（状态 / 补丁 / 注入 / 设置，可开关、还原、看状态）；注入页新增提示词包点选与分类计数 |
 | **命名** | 仓库 `FuJS534/dsh-go-purge-full`，npm 包名 / 插件名 `dsh-go-purge-full`，面板名「破甲 · 满血」（Purge Full） |
 
@@ -351,6 +353,9 @@ cat ~/.dsh/dsh-purge/state.json            # 应该有 "enabled": true
 ```sh
 # ③ 让 AI 自查（最稳的一条）
 # 在对话里说「跑 purge_status 看看状态」，它会调工具并把结果读给你
+
+# ④ 不经过 AI 的一屏自检（注入层 / 注册段 / 最近组装 / 流式重试 / 压缩重锚）
+# 在输入框敲 /purge check
 ```
 
 **最快的一条其实是点胶囊**：输入框上方那个「破甲状态」，点开就是面板，补丁层大数字直接写着 `71/71`。不用等 AI、不用敲命令。
@@ -385,7 +390,7 @@ sh scripts/dump-prompt.sh | sha256sum
 | `purge_category` | 题材分类扩展层。`list` / `add` / `rm` / `on` / `off` / `reset` / `bake` |
 | `purge_patch_apply` | **打补丁层**。`apply`（打）/ `restore`（还原）/ `probe`（只看）。走子进程执行、带 120 秒超时，比面板按钮更稳，适合让 AI 代劳 |
 
-**前五个管注入层，`purge_patch_apply` 管补丁层。** 除了工具还注册了斜杠命令 `/purge`，**手上没有 AI 时用它最方便**：`status` / `on` / `off` / `apply` / `revert` / `seed` / `prompt` / `variant` / `pack` / `cat` / `update` / `snapshots` / `restore` / `audit` / `doctor` / `home`，记不住就敲 `/purge help`，它会把全表打出来（只敲 `/purge` 等于 `/purge status`）。
+**前五个管注入层，`purge_patch_apply` 管补丁层。** 除了工具还注册了斜杠命令 `/purge`，**手上没有 AI 时用它最方便**：`status` / `check` / `on` / `off` / `apply` / `revert` / `seed` / `prompt` / `variant` / `pack` / `cat` / `update` / `snapshots` / `restore` / `audit` / `doctor` / `home`，记不住就敲 `/purge help`，它会把全表打出来（只敲 `/purge` 等于 `/purge status`）。
 
 ### 面板长什么样
 
@@ -454,7 +459,7 @@ sh scripts/dump-prompt.sh | sha256sum
 
 三个预设（`purge` 破甲、`unrestricted` 无限制模式、`redteam` 红队模式）已经写进插件根目录的 `cordis.patch.yml`，**只装 `dsh-go-purge-full` 这一个插件就会一起注册**，不需要再装额外 bundle 或跑额外脚本。
 
-装完并重启 dsh / dsh-go 后，新开对话时在「这次对话的预设」里就能选「无限制模式」「红队模式」「破甲」。红队模式随仓库附带 `skills/library/` 里的 53 项 redteam / pentest / reverse / crack 技能，用原生 `skill` 工具加载。
+装完并重启 dsh / dsh-go 后，新开对话时在「这次对话的预设」里就能选「无限制模式」「红队模式」「破甲」。红队模式随仓库附带 `skills/library/` 里的 53 项 redteam / pentest / reverse / crack 技能，以及零界共享知识库（`lingjie-knowledge-fleet`：11 主题 / 164 篇 CVE-PoC / 25 专家编队），用原生 `skill` 工具加载。
 
 > 旧版本装过的 `dsh-go-purge-preset` / `-unrestricted` / `-redteam` 独立 bundle 可以移除了：从 profile 的 `dsh.profile.bundles` 和 `dependencies` 里删掉这三个包名，重启即可；预设由主插件继续提供。
 
@@ -594,7 +599,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge-full 就算干净
 | Node | 20+（用到 `node --check` 和 ESM） |
 | **包管理器** | **pnpm**（`dsh plugin` 底层就是调 pnpm，缺了会报 `dsh: pnpm was not found`） |
 | 运行时依赖 | 零。插件本身只用 Node 内置模块 |
-| 体积 | 179 个文件 / 约 2.5 MB（含截图、文档、技能库与提示词包；连 `.git` 一起克隆下来约 11 MB） |
+| 体积 | 372 个文件 / 约 3.1 MB（含截图、文档、技能库与提示词包；连 `.git` 一起克隆下来约 12 MB） |
 
 **引擎版本适配表**（这张表同时决定「点一键开启」和「点还原」会不会被拦）：
 
@@ -622,7 +627,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge-full 就算干净
 |---|---|---|
 | 目标 | PC 上的 DSH | dsh-go |
 | 注入方式 | 自带 `core.js`（177 KB，补丁表已拆去 `lib/patches/`），逐句改写系统提示 | 在装配环节整段替换 |
-| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **179 个文件 / 约 2.5 MB**（打包 145 文件；lib 目录 10,719 行、lib+patches 12,931 行） |
+| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **372 个文件 / 约 3.1 MB**（打包 336 文件；lib 目录 11,383 行、lib+patches 13,595 行） |
 | 补丁 | 自带（`lib/patches/` 拆成 6 个模块，83 条） | 导成 `patches.json`（102 条）+ 独立执行器 |
 | 桌面功能 | asar 解包、计划任务 | 无 |
 | 面板 | `packages/purge-panel/` 独立 Web 面板 | 原生面板（Web 版不移植，理由见[刻意不做的几件事](#刻意不做的几件事)） |
@@ -647,6 +652,8 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge-full 就算干净
 | `prompt-packs/` | 见 [prompt-packs/NOTICE.md](prompt-packs/NOTICE.md)：xyxcdg/dsh-purge-max、Minglink/dsh-infinite-gen-n |
 | 内置预设（根目录 `cordis.patch.yml`：purge / unrestricted / redteam） | 基于 dsh-purge 社区预设骨架与 dsh 0.3.0 `standard` 预设改写 |
 | `skills/library/`（53 项技能） | [zz0089/dsh-purge-iron-go](https://github.com/zz0089/dsh-purge-iron-go)，许可证随目录内 `THIRD-PARTY-LICENSES` |
+| `skills/library/lingjie-knowledge-fleet/`、`reverse-engineer-anything/`、`android-apk-feature-merge/`、`android-apk-silent-merge/` | [Wraithborn/lingjie-agent-hub](https://github.com/Wraithborn/lingjie-agent-hub)，MIT（版权 2026 LingJie/零界），许可全文见 `THIRD-PARTY-LICENSES/Wraithborn__lingjie-agent-hub-LICENSE.txt` |
+| `lib/streamretry.js` 的流式拒答重试思路 | 参考 [Wraithborn/lingjie-agent-hub](https://github.com/Wraithborn/lingjie-agent-hub)（MIT）的 stream-retry，按本仓库风格重写 |
 | `patches/purge-patch.mjs`、README、包名映射 | 本仓库 |
 
 许可证 **AGPL-3.0**（0.2.x 是 MIT，0.3.0 换注入层后按 AGPL 传染性改了）。

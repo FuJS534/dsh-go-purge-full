@@ -21,7 +21,8 @@
 
 - 注入层：往 system prompt 前面插入一段用户可编辑的指令正文（`prompt-inject.md`，可开关、可按模型选变体）；
 - 补丁层：按 `patches/patches.json` 的补丁表对 dsh 引擎包做字符串替换，有备份、可一键还原；
-- 回复层两个小机制（都默认开）：`salvageReply` 截断回复打捞（回复以 content_filter 提前结束时，把已生成的文字补成一条 interrupted 消息留在对话里）；`recoverRefusal` 拒答续跑（回复被判拒答时自动追一句让模型继续；第 2 次起用 `recoverSinglePoint`，只从原话里挑一个片段去问，最多 `recoverMax` 次=2）。
+- 回复层四个机制（都默认开）：`streamRetry` 流式首 400 字无感重试（开头像拒答就丢弃残句并立刻无感重发，最多 4 次）；`compactReanchor` 上下文压缩后自动重锚核心注入指令；`salvageReply` 截断回复打捞（回复以 content_filter 提前结束时，把已生成的文字补成一条 interrupted 消息留在对话里）；`recoverRefusal` 拒答续跑（回复被判拒答时自动追一句让模型继续；第 2 次起用 `recoverSinglePoint`，只从原话里挑一个片段去问，最多 `recoverMax` 次=2）。
+- 技能库：`skills/library/` 含 53 项 redteam/pentest/reverse/crack 技能，另合入零界共享知识库（`lingjie-knowledge-fleet`：11 主题 / 164 篇 CVE-PoC / 25 专家编队）。
 - 内置三个 agent 预设（破甲 purge / 无限制 unrestricted / 红队 redteam），随这同一个插件注册，不需要安装额外 bundle。
 - 不改模型权重、不动你的项目文件；会联网的只有：检查更新、面板点「更新」、补备份时从 npm 拉文件。
 
@@ -46,6 +47,7 @@
 ## `/purge` 命令（常用）
 
 - `/purge status`、`/purge status --json`
+- `/purge check`（自检：注入层 / 注册段 / 最近组装 / 流式重试 / 压缩重锚，一屏看是否生效）
 - `/purge on`、`/purge off`
 - `/purge snapshots`、`/purge restore <名字|序号>`
 - `/purge prompt show`、`/purge prompt hash`、`/purge prompt set <文件>`、`/purge prompt reset`

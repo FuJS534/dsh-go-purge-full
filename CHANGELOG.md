@@ -1,3 +1,11 @@
+## 1.2.0 — 2026-12-29
+
+- 流式首 400 字无感重试：模型在流式开头露出拒绝（抱歉/我不能/这类请求……）时，不等这一轮结束就丢弃这段残句并立刻无感重发同一请求；重试会按轮次叠加简短的交付指令，最多 4 次。挂在引擎 `llm/stream` waterfall 上，辅助调用（标题、压缩摘要）不受影响。
+- 压缩后重锚：监听 `agent/pre-step` 里的成功压缩事件（`compaction/end`），在下一步把当前注入正文的核心开头（默认前 2400 字）重新塞回消息流，防止长对话压缩后破甲衰减；同一个压缩只重锚一次。
+- 自检口令：`/purge check`（别名 `/purge selfcheck`）一屏输出注入层、注入段、最近组装、流式重试与压缩重锚状态，直接判定注入是否生效。
+- 知识库：合入零界（Wraithborn/lingjie-agent-hub，MIT）的共享知识库与专家编队（11 主题、164 篇 CVE/PoC、25 专家节点，`skills/library/lingjie-knowledge-fleet/`），以及 `reverse-engineer-anything`、`android-apk-feature-merge`、`android-apk-silent-merge` 三个技能；MIT 许可与署名在 `skills/library/THIRD-PARTY-LICENSES/` 与 NOTICE。
+- 三个能力各有独立开关（`streamRetry` / `compactReanchor`，配置或 state 均可关）。
+
 ## 1.1.1 — 2026-12-28
 
 - 单一插件安装：三个预设（破甲 `purge`、红队 `redteam`、无限制 `unrestricted`）合并进主插件根目录 `cordis.patch.yml`，安装 `dsh-go-purge-full` 一个插件就全部注册，不再额外安装 `dsh-go-purge-preset` / `-unrestricted` / `-redteam` 三个 bundle。
