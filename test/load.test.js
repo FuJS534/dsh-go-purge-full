@@ -69,6 +69,7 @@ test('apply：注册三个段、三个事件、六个工具、一条命令、原
   assert.deepEqual(record.events.map((entry) => entry.event).sort(), [
     'agent/pre-step',
     'agent/status',
+    'llm/stream',
     'session/event',
     'system-prompt/assemble',
   ])
@@ -105,6 +106,7 @@ test('apply：注册三个段、三个事件、六个工具、一条命令、原
   // （原来的地区门已删除——它与破甲的定位相反，且会全局生效、把攻击类任务的回答清空。）
   const preSteps = record.events.filter((entry) => entry.event === 'agent/pre-step')
   assert.equal(preSteps.length, 1)
+  assert.equal(record.events.some((entry) => entry.event === 'llm/stream'), true)
   assert.equal(record.events.some((entry) => entry.event === 'agent/status'), true)
 })
 
