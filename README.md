@@ -4,6 +4,11 @@
 
 社区把这类插件统称「破甲」（下文沿用这个叫法，面板显示名是「破甲 · 满血」）。它不改模型权重、不动你的项目文件；**破甲动作本身不发任何网络请求**——会联网的只有「更新」（拉新代码）和「补备份」（从 npm 取原始文件）。
 
+> **这是 dsh / dsh-go 插件（JS 源码），不是 Android APK，直接点开安装不了。**
+> 装法二选一：
+> - **一条命令**：`git clone https://github.com/FuJS534/dsh-go-purge-full ~/dsh-go-purge-full && cd ~/dsh-go-purge-full && sh install.sh`（先 `sh install.sh --dry` 可预演；脚本只提示重启，不会自己重启引擎）
+> - **下载 zip**：在 [Releases](https://github.com/FuJS534/dsh-go-purge-full/releases) 页面下载 `dsh-go-purge-full-v1.1.1.zip`，解压后进目录跑 `sh install.sh`
+
 ### 满血版比上游 dsh-go-purge 0.9.10 多了什么
 
 | 类别 | 内容 |
