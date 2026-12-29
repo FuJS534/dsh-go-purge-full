@@ -1,3 +1,7 @@
+## 1.5.1 — 2026-12-29
+
+- 修复：实时徽标投影不再往回复流追加自定义 `badge` chunk（引擎报 `UNKNOWN unreachable variant in AssistantStreamAccumulator.push: {"type":"badge",...}` 警告）。改为旁路观察流、只把判定写入面板/状态与日志（`dsh-purge/badge.json`），回复流原样透传引擎支持的 chunk，不改写正文、不落进会话文本；婉拒记账与重锚回调保持不变。
+
 ## 1.5.0 — 2026-12-29
 
 - 输入归一化（`lib/normalize.js`，`normalizeInput` / `normalizeTerms`）：用户消息发给模型前，把 URL / 邮箱 / IPv4 / IPv6 / 域名 / `@handle` / 手机号 / 钱包地址与可配置词表替换成 `⟦purge:kind:hash⟧` 占位符，模型看到代号；流式输出与工具参数回来按登记表还原（跨 chunk 占位符会缓冲拼回）。只改请求视图不动会话记录，用户原有的占位符与未知占位符不被破坏。新增 `/purge norm [on|off|show|terms|test]`。

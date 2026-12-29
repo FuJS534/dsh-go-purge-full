@@ -68,7 +68,7 @@
 
 - **输入归一化**（`lib/normalize.js`，`normalizeInput` / `normalizeBuiltins` / `normalizeTerms`）：在 `agent/pre-step` 改写用户文本块，内建规则覆盖 URL / 邮箱 / 钱包地址 / IPv4 / IPv6 / `@handle` / 手机号 / 域名；占位符格式 `⟦purge:kind:hash⟧`，只还原本进程登记过的占位符，用户文本/工具输出里原本的占位符原样保留。流式输出在 `llm/stream` 里还原，跨 chunk 的占位符会先缓冲再拼回。未知 token 与未登记占位符不替换。
 - **拒答记忆升档**（`lib/refusal-memory.js`，`refusalMemory` / `refusalMemoryThreshold` / `refusalEscalatePack`）：按会话 + 题材记账（state 文件 `dsh-purge/refusal-memory.json`），`turn/end` 的 `reason.kind` 命中 `content_filter` 或回复命中软/硬拒绝句式即记一次拒答；下一轮 `pre-step` 达到阈值后追加 `[dsh-purge:refusal-memory]` 升档锚。连续 2 次正常回复降 1 级；同一段拒答短时间重复记账不会重复升档。`/purge refusal clear` 可清除。
-- **实时徽标投影**（`lib/badge.js`，`badge`）：`llm/stream` 收尾时按回复正文 + `finish` 原因判 ✓ 合格 / ◐ 没写完 / ✗ 婉拒，追加一个 `badge` chunk 并写到 `dsh-purge/badge.json`（不改回复正文）。婉拒会回调拒答记忆记账，下一轮自动重锚。
+- **实时徽标投影**（`lib/badge.js`，`badge`）：`llm/stream` 收尾时按回复正文 + `finish` 原因判 ✓ 合格 / ◐ 没写完 / ✗ 婉拒，只写到 `dsh-purge/badge.json` 供面板/命令查看，不往回复流注入新 chunk、不改回复正文。婉拒会回调拒答记忆记账，下一轮自动重锚。
 - **22 槽位库**（`lib/slots.js`，`slotLibrary`）：22 条确定性工作流覆盖 web（10）/ 游戏（3）/ LLM（2）/ 移动端（3）/ 内网、恶意软件、逆向、云（4）；`matchSlot` 按顺序命中即附 `执行流程：…` notice，同一请求的成功范围只注入一次。
 
 ## 面板长什么样

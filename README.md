@@ -262,7 +262,7 @@ iPhone 上跑不了上面那个一键安装脚本——没有可用的 git，也
 
 - **输入归一化**（`normalizeInput`）：用户消息发给模型之前，把 URL、邮箱、IP、域名、手机号、钱包地址与可配置词表（`normalizeTerms`，也可用 `/purge norm terms add <词>` 或 `<from=to>` 维护）换成 `⟦purge:…⟧` 占位代号；模型看到代号，流式输出与工具参数回来再按登记表还原。只改发给模型的请求视图，不动会话记录；本来就在文本/工具输出里的占位符不会被误伤。命令：`/purge norm [on|off|show|terms|test]`。
 - **拒答记忆升档**（`refusalMemory` / `refusalMemoryThreshold`，默认阈值 1）：某会话/题材上一轮被内容过滤（`content_filter`）或入戏式软拒绝，下一轮自动在请求里追加升档锚（配置 `refusalEscalatePack` 时还会叠上指定更强提示词包的正文）。连续 2 次正常回复自动降档；状态可查看/清除，命令：`/purge refusal [status|clear|threshold]`。
-- **实时徽标投影**（`badge`）：每条回复结束时判定 ✓ 合格 / ◐ 没写完 / ✗ 婉拒，以 `badge` chunk 投影到回复流末尾并记录最近判定；判到婉拒即亮灯并记入拒答记忆触发重锚。命令：`/purge badge [status|clear]`。
+- **实时徽标投影**（`badge`）：每条回复结束时判定 ✓ 合格 / ◐ 没写完 / ✗ 婉拒，只记录最近判定供面板/状态查看，不往回复流注入新 chunk；判到婉拒即亮灯并记入拒答记忆触发重锚。命令：`/purge badge [status|clear]`。
 - **22 槽位库**（`slotLibrary`）：web / 游戏 / 移动端 / LLM / 内网 / 恶意软件 / 逆向 / 云等 22 条确定性工作流模板，命中即在请求里附上 `执行流程：…`（同一请求只注入一次）。命令：`/purge slots [list|show <id>|match <文本>|on|off]`。
 
 ### 补丁层改了哪两处
@@ -643,7 +643,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge-full 就算干净
 |---|---|---|
 | 目标 | PC 上的 DSH | dsh-go |
 | 注入方式 | 自带 `core.js`（177 KB，补丁表已拆去 `lib/patches/`），逐句改写系统提示 | 在装配环节整段替换 |
-| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **385 个文件 / 约 3.1 MB**（打包 342 文件；lib 目录 13,702 行、lib+patches 15,914 行） |
+| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **385 个文件 / 约 3.1 MB**（打包 342 文件；lib 目录 13,700 行、lib+patches 15,912 行） |
 | 补丁 | 自带（`lib/patches/` 拆成 6 个模块，83 条） | 导成 `patches.json`（102 条）+ 独立执行器 |
 | 桌面功能 | asar 解包、计划任务 | 无 |
 | 面板 | `packages/purge-panel/` 独立 Web 面板 | 原生面板（Web 版不移植，理由见[刻意不做的几件事](#刻意不做的几件事)） |

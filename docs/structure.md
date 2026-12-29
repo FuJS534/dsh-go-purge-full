@@ -57,7 +57,7 @@ lib/              注入层与原生界面：44 个 .js 模块 + 2 个数据文�
   autoretry.js      请求失败自动重试（agent/request-error / agent/request-finish）
   normalize.js      输入归一化：敏感实体换占位符，输出流式还原（agent/pre-step + llm/stream）
   refusal-memory.js 拒答记忆与同题材自动升档（agent/status + agent/pre-step）
-  badge.js          实时徽标投影：✓ 合格 / ◐ 没写完 / ✗ 婉拒（llm/stream 收尾 badge chunk）
+  badge.js          实时徽标投影：✓ 合格 / ◐ 没写完 / ✗ 婉拒（llm/stream 旁路判定，只写 badge.json）
   slots.js          22 槽位库：常见任务确定性工作流模板（agent/pre-step）
   asset-table.json  正文密文（原始 md 不进仓库，解出来的办法见 docs/tools.md）
   backup-files.js   备份缺哪些文件（prepare 与 topup 共用这一份，别再造第二份）

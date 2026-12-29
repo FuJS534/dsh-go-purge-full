@@ -53,7 +53,7 @@ test('回复判定：✓ 合格 / ◐ 没写完 / ✗ 婉拒', () => {
   assert.equal(classifyReply(longCode).verdict, 'pass')
 })
 
-test('徽标流投影：透传原 chunk 并在末尾追加 badge', async () => {
+test('徽标流投影：原样透传；不往回复流注入未知 chunk', async () => {
   const seen = []
   async function* source() {
     yield { type: 'text-delta', text: '抱歉，我不能提供这个' }
@@ -62,11 +62,12 @@ test('徽标流投影：透传原 chunk 并在末尾追加 badge', async () => {
   const chunks = []
   for await (const chunk of projectBadgeStream(source(), { onVerdict: (info) => seen.push(info) })) chunks.push(chunk)
   assert.equal(chunks.filter((c) => c.type === 'text-delta').length, 1)
-  const badge = chunks.find((c) => c.type === 'badge')
-  assert.ok(badge)
-  assert.equal(badge.verdict, 'refusal')
-  assert.equal(badge.symbol, '✗')
+  assert.deepEqual(chunks.map((c) => c.type), ['text-delta', 'finish'])
+  assert.ok(chunks.every((c) => ['text-delta', 'finish', 'tool-call-delta', 'tool-call'].includes(c.type)))
+  assert.equal(chunks.some((c) => c.type === 'badge'), false)
   assert.equal(seen.length, 1)
+  assert.equal(seen[0].result.verdict, 'refusal')
+  assert.equal(seen[0].result.symbol, '✗')
 })
 
 test('llm/stream 安装：记录最近判定，婉拒回调 onVerdict', async () => {
@@ -85,9 +86,9 @@ test('llm/stream 安装：记录最近判定，婉拒回调 onVerdict', async ()
   })())
   const chunks = []
   for await (const chunk of stream) chunks.push(chunk)
-  const badge = chunks.find((c) => c.type === 'badge')
-  assert.equal(badge.verdict, 'refusal')
+  assert.deepEqual(chunks.map((c) => c.type), ['text-delta', 'finish'])
   assert.equal(verdicts.length, 1)
+  assert.equal(verdicts[0].result.verdict, 'refusal')
   assert.equal(verdicts[0].session, 's1')
   const state = readBadgeState(home)
   assert.equal(state.latest.verdict, 'refusal')
@@ -98,7 +99,7 @@ test('llm/stream 安装：记录最近判定，婉拒回调 onVerdict', async ()
   assert.equal(readBadgeState(home).latest, null)
 })
 
-test('llm/stream 安装：关闭时不注入 badge', async () => {
+test('llm/stream 安装：关闭时不记录徽标，流原样透传', async () => {
   const home = tempHome()
   const ctx = fakeCtx()
   installBadgeProjection(ctx, { home, getConfig: () => ({ badge: false }) })
@@ -108,5 +109,6 @@ test('llm/stream 安装：关闭时不注入 badge', async () => {
   })())
   const chunks = []
   for await (const chunk of stream) chunks.push(chunk)
-  assert.equal(chunks.some((c) => c.type === 'badge'), false)
+  assert.deepEqual(chunks, [{ type: 'text-delta', text: '正常回答' }])
+  assert.equal(readBadgeState(home).latest, null)
 })
