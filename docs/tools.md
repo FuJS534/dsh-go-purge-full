@@ -35,6 +35,7 @@
 | `/purge cat list` / `show <id>` / `on\|off <id>` / `rm <id>` / `reset` / `bake` | 题材分类扩展层 |
 | `/purge cat add <id> <别名,别名> <规则正文> [\| 路由]` | 加一条分类。**参数一个都不能少**，少了会直接报用法错 |
 | `/purge audit [N] [--json]` | 最近操作记录（apply / revert 的审计，默认 20 条；--json 原始） |
+| `/purge check` | 自检：一屏证明注入是否生效（注入层 / 注册段 / 最近组装 / 流式无感重试 / 压缩重锚） |
 | `/purge doctor` | 体检：注入层 / 正文 / 变体 / 补丁 N/M / 引擎版本 / 快照 / 最近操作 |
 | `/purge snapshots` | 列出补丁快照：名字、时间、引擎版本、文件数、能不能用 |
 | `/purge restore <名字\|序号>` | 回到指定的那一份补丁快照（不带参数同「还原补丁」= 最近可用） |
