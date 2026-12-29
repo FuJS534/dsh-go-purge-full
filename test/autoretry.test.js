@@ -20,6 +20,7 @@ test('isRetryableFailure：临时错误重试，永久错误不重试', () => {
   assert.equal(isRetryableFailure({ code: 'AUTH' }), false)
   assert.equal(isRetryableFailure({ code: 'CONTENT_REFUSED' }), false)
   assert.equal(isRetryableFailure({ code: 'QUOTA' }), false)
+  assert.equal(isRetryableFailure({ code: 'UNKNOWN', message: 'blocked by content_filter' }), false)
 })
 
 test('failureOfPayload：兼容 request-error 与新 request-finish 载荷', () => {
