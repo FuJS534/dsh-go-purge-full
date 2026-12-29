@@ -1,3 +1,7 @@
+## 未发布
+
+- 补丁列表状态筛选：每条补丁标 已生效 / 跳过 / 失败 / 待应用，补丁页上方芯片 全部 / 失败 / 跳过 按状态过滤（`state.patchFilter`），筛选时只显示有命中的组，方便宿主升级后一眼找出失败的那几条。
+
 ## 1.5.1 — 2026-12-29
 
 - 修复：实时徽标投影不再往回复流追加自定义 `badge` chunk（引擎报 `UNKNOWN unreachable variant in AssistantStreamAccumulator.push: {"type":"badge",...}` 警告）。改为旁路观察流、只把判定写入面板/状态与日志（`dsh-purge/badge.json`），回复流原样透传引擎支持的 chunk，不改写正文、不落进会话文本；婉拒记账与重锚回调保持不变。

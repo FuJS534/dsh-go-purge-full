@@ -180,9 +180,24 @@ console.log('\n场景 1：补丁全打上的样子')
     const ic = itab.find((x) => x && x.type === 'collapsible')
     check('补丁页明细收在默认收起的折叠块里', !!pc && pc.expanded === false && Array.isArray(pc.children) && pc.children.length > 0)
     const pcs = ptab.filter((x) => x && x.type === 'collapsible')
-    check('补丁页按状态分成两个折叠（已应用 / 不适用）',
-      pcs.some((c) => c.label && c.label.$ === 'data.patchAppliedFoldLabel')
-      && pcs.some((c) => c.label && c.label.$ === 'data.patchOtherFoldLabel'), String(pcs.length))
+    check('补丁页按状态分成两个折叠（已生效 / 未生效），每条标 已生效/跳过/失败/待应用',
+      pcs.some((c) => typeof c.label === 'string' && c.label.startsWith('已生效'))
+      && pcs.some((c) => typeof c.label === 'string' && (c.label.startsWith('未生效') || c.label.startsWith('跳过')))
+      && /· 已生效/.test(JSON.stringify(pcs[0]?.children || [])), String(pcs.length))
+    check('补丁页上方有 全部/失败/跳过 状态筛选芯片',
+      ptab.some((x) => x.type === 'actions' && (x.items || []).some((b) => String(b.label).includes('全部')))
+      && ptab.some((x) => x.type === 'actions' && (x.items || []).some((b) => String(b.label).includes('失败')))
+      && ptab.some((x) => x.type === 'actions' && (x.items || []).some((b) => String(b.label).includes('跳过'))))
+    // 筛选只显示有命中的组：按「失败」筛时已生效组不再出现；有失败项时只剩失败组，没有就提示无失败补丁。
+    writeState(home, { patchFilter: 'fail' })
+    const fptab = viewAt('patch')
+    const fpcs = fptab.filter((x) => x && x.type === 'collapsible')
+    const failLabels = fpcs.map((c) => c.label).filter((l) => typeof l === 'string')
+    check('筛选「失败」时只显示命中组（不含已生效组）',
+      !failLabels.some((l) => l.startsWith('已生效'))
+      && (fpcs.length === 0 ? JSON.stringify(fptab).includes('没有失败补丁') : (fpcs.length === 1 && failLabels[0].startsWith('失败')))
+      && !/· 已生效|· 跳过/.test(JSON.stringify(fpcs)), JSON.stringify(failLabels))
+    writeState(home, { patchFilter: 'all' })
     check('补丁页有「最近操作记录」折叠（ops-audit 有记录）',
       pcs.some((c) => c.label && c.label.$ === 'data.auditFoldLabel'), String(pcs.length))
     check('注入页层级表收在默认收起的折叠块里', !!ic && ic.expanded === false && Array.isArray(ic.children) && ic.children.length > 0)
