@@ -67,6 +67,9 @@ test('apply：注册两个段、事件、六个工具、命令与原生界面', 
     assert.ok(section.order < 0, '注入段必须排在官方身份段之前')
   }
   assert.deepEqual(record.events.map((entry) => entry.event).sort(), [
+    'agent-preset/selected',
+    'agent/created',
+    'agent/disposed',
     'agent/pre-step',
     'agent/pre-step',
     'agent/request-error',

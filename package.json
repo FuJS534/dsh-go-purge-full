@@ -1,6 +1,6 @@
 {
   "name": "dsh-go-purge-full",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "dsh-go-purge-full 满血版：把社区各版提示词（四层满血提示词等）、扩展题材分类、更多引擎补丁、红队/无限制/破甲预设整合到 dsh-go（Android + proot）原生面板插件；适配 dsh 0.3.0-rc.2 / dsh-go 0.9.10。不改模型权重、不动项目文件。",
   "type": "module",
   "main": "lib/index.js",

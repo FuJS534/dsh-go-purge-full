@@ -19,6 +19,7 @@
 | **内置预设（单一插件）** | 装 `dsh-go-purge-full` 一个插件即注册三个预设：红队模式（多阶段协作 + 子代理约束）、无限制模式、破甲模式；另附 **53 项** redteam / pentest / reverse / crack 技能库 |
 | **流式无感重试 / 压缩重锚 / 自检** | 流式首 400 字露出拒绝就立刻丢弃残句并无感重发（最多 4 次）；上下文压缩后自动重锚核心注入指令；`/purge check` 一屏输出注入是否生效 |
 | **回退上一轮 / 失败自动重试** | `/rw`（别名 `/rewind`）或面板状态页的「回退上一轮」按钮把上一轮输入撤回输入框（不另开分支；按钮旁说明有「显示回退说明」隐藏/显示开关，状态入 `state.rewindHint`）；「失败自动重试」在模型请求临时失败时自动重发同一步（默认最多 3 次，可在设置页关闭，状态入 `state.autoRetry`） |
+| **隐藏宿主品牌 / 全模式覆盖** | 设置页「**隐藏宿主品牌标识**」独立开关（`state.stripHostIdentity`，默认关）：去掉系统提示里的 DeepSeek Harness / DSH 身份字样与中文品牌声明，避免第三方中转按客户端特征限流 429；开关下方有作用说明与「显示品牌说明」开关（`state.brandHint`）。Standard / Plan / PTC / Cordis 与 Chat / Minimal 完整人设预设、子代理全部覆盖（complete 预设用 Agent 作用域 shadow 段承载注入正文） |
 | **知识库** | 合入零界（lingjie-agent-hub，MIT）共享知识库：11 主题方法论、164 篇 CVE/PoC、25 专家编队（`skills/library/lingjie-knowledge-fleet/`），另带 3 个逆向/合并技能 |
 | **原生面板** | 保留 4 页签面板（状态 / 补丁 / 注入 / 设置，可开关、还原、看状态）；注入页新增提示词包点选与分类计数 |
 | **命名** | 仓库 `FuJS534/dsh-go-purge-full`，npm 包名 / 插件名 `dsh-go-purge-full`，面板名「破甲 · 满血」（Purge Full） |
@@ -605,7 +606,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge-full 就算干净
 | Node | 20+（用到 `node --check` 和 ESM） |
 | **包管理器** | **pnpm**（`dsh plugin` 底层就是调 pnpm，缺了会报 `dsh: pnpm was not found`） |
 | 运行时依赖 | 零。插件本身只用 Node 内置模块 |
-| 体积 | 376 个文件 / 约 3.1 MB（含截图、文档、技能库与提示词包；连 `.git` 一起克隆下来约 12 MB） |
+| 体积 | 377 个文件 / 约 3.1 MB（含截图、文档、技能库与提示词包；连 `.git` 一起克隆下来约 12 MB） |
 
 **引擎版本适配表**（这张表同时决定「点一键开启」和「点还原」会不会被拦）：
 
@@ -633,7 +634,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge-full 就算干净
 |---|---|---|
 | 目标 | PC 上的 DSH | dsh-go |
 | 注入方式 | 自带 `core.js`（177 KB，补丁表已拆去 `lib/patches/`），逐句改写系统提示 | 在装配环节整段替换 |
-| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **376 个文件 / 约 3.1 MB**（打包 338 文件；lib 目录 11,930 行、lib+patches 14,142 行） |
+| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **377 个文件 / 约 3.1 MB**（打包 338 文件；lib 目录 12,222 行、lib+patches 14,434 行） |
 | 补丁 | 自带（`lib/patches/` 拆成 6 个模块，83 条） | 导成 `patches.json`（102 条）+ 独立执行器 |
 | 桌面功能 | asar 解包、计划任务 | 无 |
 | 面板 | `packages/purge-panel/` 独立 Web 面板 | 原生面板（Web 版不移植，理由见[刻意不做的几件事](#刻意不做的几件事)） |

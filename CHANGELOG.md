@@ -1,3 +1,8 @@
+## 1.4.0 — 2026-12-29
+
+- 隐藏宿主品牌标识：设置页新增独立开关（`state.stripHostIdentity`，默认关，不影响注入开关）。打开后去掉系统提示里的 `harness:identity` / `harness:source` / `app:web-surface` 段，把 `DeepSeek Harness`、`DSH`、Chat 模式的「该助手为DeepSeek，由深度求索公司创造」等品牌字样换成中性说法；上下文里的品牌项也一并清洗（加 `:sanitized` 后缀防止引擎回填原文）。本插件自己的注入正文不参与替换。开关下方有一行作用说明，旁边是「显示品牌说明」开关（`state.brandHint`，默认显示）。
+- 全模式覆盖：Standard / Plan / PTC / Cordis 照旧由组装 waterfall 处理；Chat / Minimal 这类 `complete: true` 完整人设预设在 waterfall 之后会被宿主还原成人设段，现改为在对应 Agent 作用域注册同名 complete shadow 段，正文 = 原人设（按需去品牌）+ 注入正文 + 能力协议 + 自定义附言，新建 Agent 时提前探测安装；子代理沿用父级预设，同样覆盖；切换预设 / Agent 销毁时自动卸载 shadow。
+
 ## 1.3.0 — 2026-12-29
 
 - 回退上一轮：新增 `/rw`（别名 `/rewind`）斜杠命令，以及原生面板状态页的「回退上一轮」按钮。通过给当前会话的模型可见 surface 追加一条 `surfaceOp.replace` 回退标记，把最近一轮（含这一轮回复）从模型请求与对话显示里撤掉，留在同一条会话、不另开分支；标记格式与引擎里已有的 rewind 补丁（回退空标记不进模型请求 / 回退只藏被撤掉的那一轮 / 回退重置未完成待办）对齐。按钮会把上一轮输入直接放回输入框（附带说明文字，说明旁边有「显示回退说明」隐藏/显示开关，状态存 `state.rewindHint`，默认显示）。
