@@ -55,7 +55,7 @@ test('导出形状：name / inject / apply', () => {
   assert.equal(typeof apply, 'function')
 })
 
-test('apply：注册三个段、三个事件、六个工具、一条命令、原生界面', () => {
+test('apply：注册两个段、事件、六个工具、命令与原生界面', () => {
   const home = tempHome()
   const { ctx, record } = fakeHost()
   apply(ctx, { home })
@@ -69,6 +69,8 @@ test('apply：注册三个段、三个事件、六个工具、一条命令、原
   assert.deepEqual(record.events.map((entry) => entry.event).sort(), [
     'agent/pre-step',
     'agent/pre-step',
+    'agent/request-error',
+    'agent/request-finish',
     'agent/status',
     'llm/stream',
     'session/event',
@@ -81,7 +83,7 @@ test('apply：注册三个段、三个事件、六个工具、一条命令、原
     assert.equal(typeof tool.output.render, 'function')
     assert.equal(typeof tool.execute, 'function')
   }
-  assert.equal(record.commands[0].name, 'purge')
+  assert.deepEqual(record.commands.map((command) => command.name), ['purge', 'rw', 'rewind'])
 
   // 面板：view 只返回静态骨架（值全是 { $: 'data.x' } 绑定），
   // 取数在 data() 里、30 秒推一次。旧版把扫盘塞进 view，App 每次重绘都跑一遍，
