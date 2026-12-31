@@ -1,3 +1,9 @@
+## 1.6.1 — 2026-12-31
+
+- 移植 YG 插件补丁：#74 `ASSEMBLE_BEFORE_PRESTEP`（agent-loop `preStep()` 首次 assemble 前调用 `__dshPurgePrepareAssemble`）、#111 `HOST_MAX_HTTP_HEADER_SIZE`（desktop-shell 的 host 请求头上限放宽到 256KB）、#112 `INSPECTOR_FRAME_BUDGET_RECORD_OVERHEAD_CLIENT`（inspector 客户端超限时丢弃过大的 `cordis/tree` 帧）。
+- 按 YG #85/#86/#90 补齐 steering 迁移覆盖：现有 #85/#86 已覆盖原生 steering 与 `STEER_RESTORE_*` 语义，#86 增加旧版 `steer degrades to followup` 与带 `dshGoDeletion.assertAdmit` 闸门的队列残留写法迁移；YG #21 `BASH_TIMEOUT_RESTORE` 只匹配旧版 600000 标记，0.3.0-rc.2 干净引擎无锚点，未纳入。
+- 新增 `test/yg-patches.test.js`：校验补丁表结构，并在 0.3.0-rc.2 片段夹具上验证新补丁可命中、可应用且重复应用幂等。
+
 ## 1.6.0 — 2026-12-29
 
 - 补丁列表状态筛选：每条补丁标 已生效 / 跳过 / 失败 / 待应用，补丁页上方芯片 全部 / 失败 / 跳过 按状态过滤（`state.patchFilter`），筛选时只显示有命中的组，方便宿主升级后一眼找出失败的那几条。
