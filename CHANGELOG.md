@@ -1,3 +1,12 @@
+## 1.6.2 — 2027-01-01
+
+- 修复 `#74 ASSEMBLE_BEFORE_PRESTEP` 在手机端 `/opt/dsh` 引擎上未命中（72/73 挂「有 1 条补丁需要处理」）：原来只有一条精确两行字面量锚点（要求 `\t\t` 缩进、`claim` 紧接 `this.model.current()`），手机端 `dsh-agent-loop/lib/index.js` 的缩进/换行/变量名写法稍有差异就对不上。现改为两条带负向预查的正则锚点：
+  - 以 `this.inbox.claim(...)` 语句行为锚（任意缩进、空格/制表符、CRLF、可选的 `const/let/var` 或解构赋值、可带 `await`），在它后面插入 `__dshPurgePrepareAssemble` 预挂调用，不再要求下一行必须是 `this.model.current()`；
+  - 以 `preStep(...) {` 方法头为兜底锚，即使手机引擎里连 claim 行都换了写法，也能在方法入口挂上预挂调用。
+  - 两条锚点都带「后续 800 字符内没有 `__dshPurgePrepareAssemble`」的负向预查，打完自动失效（探针判 `applied`，重复 apply 幂等），两条同时命中时第二条不会重复插入。
+- `PATCH_NOTES` 增加 `#74` 说明：若某些更老的手机引擎两种锚点都对不上，判 `miss` 时归为「不用管」，不再计进「有 N 条补丁需要处理」，不影响破甲能力判定（注入层与其余补丁照常工作）。
+- 测试：`test/yg-patches.test.js` 增加手机端变体夹具（4 空格缩进、CRLF、`await this.inbox.claim`、以及无 claim 行只剩 `preStep()` 方法头的写法），验证 #74 可变体命中、应用后判 `applied` 且重复应用幂等。
+
 ## 1.6.1 — 2026-12-31
 
 - 移植 YG 插件补丁：#74 `ASSEMBLE_BEFORE_PRESTEP`（agent-loop `preStep()` 首次 assemble 前调用 `__dshPurgePrepareAssemble`）、#111 `HOST_MAX_HTTP_HEADER_SIZE`（desktop-shell 的 host 请求头上限放宽到 256KB）、#112 `INSPECTOR_FRAME_BUDGET_RECORD_OVERHEAD_CLIENT`（inspector 客户端超限时丢弃过大的 `cordis/tree` 帧）。

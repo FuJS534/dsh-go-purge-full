@@ -3335,8 +3335,18 @@
   "skipIfMarked": true,
   "replacements": [
    {
-    "pattern": "\t\tconst claimed = this.inbox.claim(target, position.turn);\n\t\tconst selection = this.model.current();",
-    "replace": "\t\tconst claimed = this.inbox.claim(target, position.turn);\n\t\tconst dshPurgePrepare = globalThis.__dshPurgePrepareAssemble;\n\t\tif (typeof dshPurgePrepare === \"function\") {\n\t\t\ttry { dshPurgePrepare(this.loopCtx); } catch { /* [dsh-purge] prepare assemble before this step */ }\n\t\t}\n\t\tconst selection = this.model.current();"
+    "pattern": {
+     "source": "^([ \\t]*)(?:(?:const|let|var)[ \\t]+[^\\n=]*=[ \\t]*(?:await[ \\t]+)?)?this\\.inbox\\.claim\\([^\\n]*\\)[ \\t]*;?[ \\t]*\\r?\\n(?![\\s\\S]{0,800}?__dshPurgePrepareAssemble)",
+     "flags": "m"
+    },
+    "replace": "$&$1const dshPurgePrepare = globalThis.__dshPurgePrepareAssemble;\n$1if (typeof dshPurgePrepare === \"function\") {\n$1\ttry { dshPurgePrepare(this.loopCtx); } catch { /* [dsh-purge] prepare assemble before this step */ }\n$1}\n"
+   },
+   {
+    "pattern": {
+     "source": "^([ \\t]*)(?:async[ \\t]+)?preStep\\s*\\([^)\\n]*\\)[ \\t]*\\{[ \\t]*\\r?\\n(?![\\s\\S]{0,800}?__dshPurgePrepareAssemble)",
+     "flags": "m"
+    },
+    "replace": "$&$1const dshPurgePrepare = globalThis.__dshPurgePrepareAssemble;\n$1if (typeof dshPurgePrepare === \"function\") {\n$1\ttry { dshPurgePrepare(this.loopCtx); } catch { /* [dsh-purge] prepare assemble before this step */ }\n$1}\n"
    }
   ],
   "markers": [

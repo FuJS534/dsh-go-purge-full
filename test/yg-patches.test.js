@@ -146,3 +146,51 @@ test('steering 迁移：原生 rc.2 及旧版残留写法都会被恢复', () =>
   assert.ok(text.includes('session/steer-unavailable'))
   assert.ok(text.includes('agent.steer(message); // [dsh-purge-86] queue steer stays steer'))
 })
+
+test('#74 手机端写法变体：缩进/CRLF/变量名不同、没有 claim 行也能命中且只插一次', () => {
+  const p74 = subset([74])
+  const fixtures = [
+    // 手机 /opt/dsh 常见差异：4 空格缩进 + CRLF + claim 变量名不同 + await
+    [
+      'class Loop {',
+      '    async preStep(target, position) {',
+      '        const taken = await this.inbox.claim(target, position.turn);',
+      '        const selection = await this.model.current();',
+      '        const assembly = await this.loopCtx.systemPrompt.assemble({ modelSelection: selection });',
+      '        return assembly;',
+      '    }',
+      '}',
+    ].join('\r\n'),
+    // 更老的形态：preStep 里没有 this.inbox.claim 行，只剩方法头可锚
+    [
+      'class Loop {',
+      '  async preStep(target, position) {',
+      '    const selection = this.model.current();',
+      '    const assembly = await this.loopCtx.systemPrompt.assemble(assembleContextFor(this, signal));',
+      '    return assembly;',
+      '  }',
+      '}',
+    ].join('\n'),
+  ]
+  for (const src of fixtures) {
+    const root = fakeRoot({ 'dsh-agent-loop/lib/index.js': src })
+    const before = probe(root, p74)
+    assert.equal(before[0].status, 'hit', '手机变体应能命中：' + before[0].status)
+    const first = apply(root, { patches: p74, backupDir: path.join(root, 'backup-1') })
+    assert.equal(first.failed, 0)
+    assert.equal(first.applied, 1)
+    assert.equal(probe(root, p74)[0].status, 'applied')
+    const text = fs.readFileSync(path.join(root, 'dsh-agent-loop/lib/index.js'), 'utf8')
+    const occurrences = text.split('__dshPurgePrepareAssemble').length - 1
+    assert.equal(occurrences, 1, '两条锚点同时命中时只能插入一次')
+    assert.ok(text.includes('[dsh-purge] prepare assemble before this step'))
+    const second = apply(root, { patches: p74, backupDir: path.join(root, 'backup-2') })
+    assert.equal(second.applied, 0)
+    assert.ok(second.logs.includes('nothing to apply'))
+  }
+})
+
+test('#74 打不上时（两种锚点都对不上）不算待处理，不触发「有 N 条补丁需要处理」', async () => {
+  const { patchAdvice } = await import('../lib/tools.js')
+  assert.ok(patchAdvice({ id: 74, status: 'miss' }).includes('不用管'))
+})
