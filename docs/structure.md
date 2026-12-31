@@ -46,7 +46,7 @@ README 现在只有 9 章，从「安装」一路读到「来源」即可。下�
 **文件**
 
 ```
-docs/             截图 3 张（panel-status.jpg 面板 · app-all-features.jpg 与 app-terminal.jpg 安装步骤）
+docs/             截图 4 张（panel-status.jpg 与 panel-buttons.jpg 面板状态页上下半 · app-all-features.jpg 与 app-terminal.jpg 安装步骤）
                   + 说明 10 份（install / tools / patches / states / restore / troubleshooting / structure / redteam / history-scrub / ios）
 lib/              注入层与原生界面：47 个 .js 模块 + 2 个数据文件（早期部分模块来自 LanJinGod，其余是本仓库加的）
   packs.js          满血版：提示词包 manifest → $DSH_HOME/dsh-purge/prompts/ 变体同步与切换
@@ -96,7 +96,7 @@ CHANGELOG.md      更新日志（每个版本改了什么）
 .gitignore        排除 backup-*/ 、patch-probe.json 这类运行时产物
 ```
 
-合计 **380 个文件（含技能库与提示词包）、约 3.1 MB**（仓库内全量 = `git ls-files` + 未忽略的新增文件，含 `docs/` 下 3 张截图与 10 份说明；体积会随版本小幅变化）。
+合计 **380 个文件（含技能库与提示词包）、约 3.1 MB**（仓库内全量 = `git ls-files` + 未忽略的新增文件，含 `docs/` 下 4 张截图与 10 份说明；体积会随版本小幅变化）。
 
 **运行时才会出现的（不进 git，`ls` 能看到别以为多了）：**
 
