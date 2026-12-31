@@ -2650,6 +2650,14 @@
    {
     "pattern": "\tsteer(input) {\n\t\tthis.send(input, \"next-step\", true);\n\t}",
     "replace": "\tsteer(input) {\n\t\tthis.send(input, \"next-step\", true); // [dsh-purge-86] steer() stays next-step for send_message\n\t}"
+   },
+   {
+    "pattern": "\t\tif (request.action.kind === \"steer\" && (target !== \"next-turn\" || agent.status !== \"running\")) {\n\t\t\t// [dsh-purge] steer degrades to followup instead of failing\n\t\t\tagent.inbox.remove(request.itemId);\n\t\t\tagent.followup(message);\n\t\t\treturn { accepted: true, degraded: \"followup\" };\n\t\t}",
+    "replace": "\t\tif (request.action.kind === \"steer\" && (target !== \"next-turn\" || agent.status !== \"running\")) throw new RemoteError(\"session/steer-unavailable\", \"current turn no longer accepts steering\", { itemId: request.itemId }); // [dsh-purge-86] native steering restored"
+   },
+   {
+    "pattern": "\t\t\tcase \"steer\":\n\t\t\t\tthis.ctx.get(\"sessionPersistence\")?.dshGoDeletion?.assertAdmit(agent.id);\n\t\t\t\tagent.inbox.remove(request.itemId);\n\t\t\t\tagent.followup(message); // [dsh-purge-86] queue steer → next-turn",
+    "replace": "\t\t\tcase \"steer\":\n\t\t\t\tthis.ctx.get(\"sessionPersistence\")?.dshGoDeletion?.assertAdmit(agent.id);\n\t\t\t\tagent.inbox.remove(request.itemId);\n\t\t\t\tagent.steer(message); // [dsh-purge-86] queue steer stays steer"
    }
   ],
   "forbid": [
@@ -2658,7 +2666,8 @@
   ],
   "markers": [
    "[dsh-purge-86] queue steer stays steer",
-   "[dsh-purge-86] steer() stays next-step"
+   "[dsh-purge-86] steer() stays next-step",
+   "[dsh-purge-86] native steering restored"
   ],
   "markersAny": true
  },
@@ -3309,5 +3318,83 @@
   "markers": [
    "[dsh-purge-safe] pi-ai prompt update disabled"
   ]
+ },
+ {
+  "id": 74,
+  "name": "ASSEMBLE_BEFORE_PRESTEP",
+  "layer": "代码",
+  "layer_en": "Code",
+  "desc": "每个模式的第一次发送前先挂上默认提示词 / hang the default prompt before the first assemble",
+  "file": [
+   "agent-loop"
+  ],
+  "rel": [
+   "lib",
+   "index.js"
+  ],
+  "skipIfMarked": true,
+  "replacements": [
+   {
+    "pattern": "\t\tconst claimed = this.inbox.claim(target, position.turn);\n\t\tconst selection = this.model.current();",
+    "replace": "\t\tconst claimed = this.inbox.claim(target, position.turn);\n\t\tconst dshPurgePrepare = globalThis.__dshPurgePrepareAssemble;\n\t\tif (typeof dshPurgePrepare === \"function\") {\n\t\t\ttry { dshPurgePrepare(this.loopCtx); } catch { /* [dsh-purge] prepare assemble before this step */ }\n\t\t}\n\t\tconst selection = this.model.current();"
+   }
+  ],
+  "markers": [
+   "[dsh-purge] prepare assemble before this step"
+  ]
+ },
+ {
+  "id": 111,
+  "name": "HOST_MAX_HTTP_HEADER_SIZE",
+  "layer": "代码",
+  "layer_en": "Code",
+  "desc": "放宽 host 进程 HTTP 请求头上限到 256KB，兜住历史 cookie 累积 / raise host max-http-header-size",
+  "file": "desktop-shell",
+  "surfaces": [
+   "desktop"
+  ],
+  "optional": true,
+  "replacements": [
+   {
+    "pattern": "\"--expose-internals\",",
+    "replace": "\"--expose-internals\", /* [dsh-purge] raise-host-header-limit */ \"--max-http-header-size=262144\","
+   }
+  ],
+  "markers": [
+   "[dsh-purge] raise-host-header-limit"
+  ]
+ },
+ {
+  "id": 112,
+  "name": "INSPECTOR_FRAME_BUDGET_RECORD_OVERHEAD_CLIENT",
+  "layer": "代码",
+  "layer_en": "Code",
+  "desc": "Cordis 树预留记录开销，超限时保留上一帧（客户端） / reserve inspector record overhead in client bundle",
+  "file": "experimental-inspector",
+  "rel": [
+   "lib",
+   "client.js"
+  ],
+  "replacements": [
+   {
+    "pattern": "maxBytes: bootstrap.maxFrameBytes - 4096\n",
+    "replace": "maxBytes: bootstrap.maxFrameBytes - 4096 - 1024 /* [dsh-purge] reserve inspector record overhead */\n"
+   },
+   {
+    "pattern": "else this.state.set(topic, previous);\n\t\t\t\t\tthrow new Error(\"inspector: source state exceeds the source-frame byte limit\");",
+    "replace": "else this.state.set(topic, previous);\n\t\t\t\t\tif (topic === \"cordis/tree\") return; /* [dsh-purge] discard oversized Cordis tree */\n\t\t\t\t\tthrow new Error(\"inspector: source state exceeds the source-frame byte limit\");"
+   },
+   {
+    "pattern": "if(!this.stateFits()){if(previous===void 0)this.state.delete(topic);else this.state.set(topic,previous);throw new Error(`inspector: source state exceeds the source-frame byte limit`)}this.enqueue(record)",
+    "replace": "if(!this.stateFits()){if(previous===void 0)this.state.delete(topic);else this.state.set(topic,previous);if(topic===`cordis/tree`)return; /* [dsh-purge] discard oversized Cordis tree */throw new Error(`inspector: source state exceeds the source-frame byte limit`)}this.enqueue(record)"
+   }
+  ],
+  "markers": [
+   "/* [dsh-purge] reserve inspector record overhead */",
+   "/* [dsh-purge] discard oversized Cordis tree */"
+  ],
+  "markersAny": true,
+  "optional": true,
+  "silentWhenMissing": true
  }
 ]
