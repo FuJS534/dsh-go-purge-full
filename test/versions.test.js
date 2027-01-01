@@ -166,7 +166,8 @@ test('install.sh --rollback 不存在的版本：报错退出并列出已有版�
     execFileSync('sh', [path.join(ROOT, 'install.sh'), '--rollback', '8.8.8'], {
       encoding: 'utf8',
       stdio: 'pipe',
-      env: { ...process.env, DSH_HOME: home, PATH: `/usr/bin:/bin` },
+      // 不覆盖 PATH：node 在 CI 上不一定在 /usr/bin，换掉了连脚本都跑不起来
+      env: { ...process.env, DSH_HOME: home },
     })
   } catch (error) {
     failed = true
