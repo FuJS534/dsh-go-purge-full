@@ -48,7 +48,7 @@ README 现在只有 9 章，从「安装」一路读到「来源」即可。下�
 ```
 docs/             截图 4 张（panel-status.jpg 与 panel-buttons.jpg 面板状态页上下半 · app-all-features.jpg 与 app-terminal.jpg 安装步骤）
                   + 说明 10 份（install / tools / patches / states / restore / troubleshooting / structure / redteam / history-scrub / ios）
-lib/              注入层与原生界面：49 个 .js 模块 + 2 个数据文件（早期部分模块来自 LanJinGod，其余是本仓库加的）
+lib/              注入层与原生界面：50 个 .js 模块 + 2 个数据文件（早期部分模块来自 LanJinGod，其余是本仓库加的）
   packs.js          满血版：提示词包 manifest → $DSH_HOME/dsh-purge/prompts/ 变体同步与切换
   streamretry.js    流式首 400 字无感拒答重试（挂在 llm/stream waterfall）
   reanchor.js       上下文压缩后重锚核心注入指令（agent/pre-step + compaction/end）
@@ -64,6 +64,7 @@ lib/              注入层与原生界面：49 个 .js 模块 + 2 个数据文�
   validate.js       评测探针：内置 29 条 + 自定义探针、记录、命中率报告
   config-guard.js   配置守护：宿主重写 profile 的 cordis.patch.yml 后快照（20 份）+ 暴跌合并恢复
   versions.js       版本容器：plugins/dsh-go-purge-full-versions/<版本> + current 软链 + BUILDINFO（安装器与面板更新共用）
+  uninstall.js      一键卸载：还原补丁 + 关注入（正文先备份）+ 摘 profile 登记 + 删原生面板 + 保留 dsh-purge 用户数据（install.sh --uninstall 与 /purge uninstall 共用）
   asset-table.json  正文密文（原始 md 不进仓库，解出来的办法见 docs/tools.md）
   backup-files.js   备份缺哪些文件（prepare 与 topup 共用这一份，别再造第二份）
 assets/           只在本机开发时存在（categories.json、default-prompt.md 明文源，都不进 git）。
@@ -80,14 +81,14 @@ prompt-packs/     7 套社区提示词正文（manifest.json + *.md + categories
 skills/library/   53 项 redteam / pentest / reverse / crack 技能 + 零界共享知识库（lingjie-knowledge-fleet）与 3 个技能（含 THIRD-PARTY-LICENSES）
 scripts/          engine-smoke.mjs（段注册与 assemble 重排验证）· kit-check.mjs（插件规范检查，需外部 plugin-kit）
                   · embed-default-prompt.mjs（正文打包）· dump-prompt.sh（打印注入正文明文）
-test/             45 个文件，分三类：
-                    · 单元测试 42 个（*.test.js，node --test 跑）
+test/             46 个文件，分三类：
+                    · 单元测试 43 个（*.test.js，node --test 跑）
                     · 场景测试 scenarios.mjs（造真实故障状态，验用户看到的那句话对不对）
                     · 一致性检查 consistency.mjs（版本号 / 面板描述 / 补丁数字 / 状态词 /
                       工具名 / 文件结构 / README 锚点 / 跨文件锚点，逐项与代码对照。
                       注意它查的是「数字与锚点」，不查散文描述是否还准确——改行为后要自己核文案）
 install.sh        一键装：打补丁 → 建原生界面目录（版本容器，落成 -versions/<版本> + current 软链）→ 写 ui.json 隐藏旧胶囊 → 装插件；
-                  --rollback <版本> 一条命令回滚，--keep N 保留几个旧版本
+                  --rollback <版本> 一条命令回滚，--keep N 保留几个旧版本，--uninstall 一键卸载
 cordis.patch.yml  插件插入声明 + 内置三个预设（purge 破甲 / unrestricted 无限制 / redteam 红队）
 package.json      清单（name / version / engines.dsh / dsh.bundle.patch）
 LICENSE           AGPL-3.0 全文

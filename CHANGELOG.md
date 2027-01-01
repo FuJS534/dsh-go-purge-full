@@ -1,3 +1,8 @@
+## 1.7.0 — 2027-01-01
+
+- 一键卸载（`lib/uninstall.js`、`install.sh --uninstall`、`/purge uninstall [profile]`）：一条命令按顺序做完五步并逐步打印——① 用已有备份还原引擎补丁（`patchRevert`）；② 关掉注入（`enabled=false`），正文先备份到 `dsh-purge/backups/` 再删掉 `~/.dsh/prompt-inject.md`；③ 从所有 profile 的 `dependencies` 与 `dsh.profile.bundles` 里摘掉 `dsh-go-purge-full`，并删 `profiles/<p>/node_modules/dsh-go-purge-full` 软链/目录；④ 删原生面板目录 `dsh-go/plugins/dsh-go-purge-full` 与整个 `dsh-go-purge-full-versions/`，并撤掉 install.sh 写进 `ui.json` 的「隐藏插件胶囊」那条（其余隐藏项保留）；⑤ 保留 `~/.dsh/dsh-purge/` 里的用户数据（`models.json`、正文备份、`patch-backup`、`config-guard` 快照）不删，打印路径与保留内容。幂等：重复跑、本来就没装、没有补丁备份都不报错；不依赖 `dsh` 命令在 PATH 里（profile 登记直接改 `package.json`）；`--profile <名字>` 只清那一个 profile，默认清全部；`--dry` 与 `--uninstall` 互斥。
+- 测试：新增 `test/uninstall.test.js`（完整卸载后的逐项断言 / 用户数据保留 / 重复卸载幂等 / 指定 profile 只清一个 / `/purge uninstall` 命令 / `install.sh --uninstall` 端到端含二次幂等 / `--help` 与 `--dry` 互斥）。
+
 ## 1.6.3 — 2027-01-01
 
 - 配置守护（`lib/config-guard.js`，`configGuard` 默认开）：宿主切换模型时会把 profile 的 `cordis.patch.yml` 整份重写（实测 19 KB → 166 字节，只剩模型选择那一行），provider / `apiKeyEnv` / 审批 / 沙箱全被吃掉。插件启动时对这份文件做内容快照（`$DSH_HOME/dsh-purge/config-guard/`，留最近 20 份），发现体积暴跌且只剩模型选择类条目时自动合并恢复：保留你刚选的新模型，其余 entry 从上一份正常快照补回。判据看 key 集合而不只看体积——用户自己删掉几条配置也让体积变小，那种情况只留快照、不改回文件。每次恢复/保留都写进 `guard.log`，`/purge configguard [status|on|off|history|restore]` 可看记录、关开关、手动恢复。

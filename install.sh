@@ -9,6 +9,7 @@
 #   sh install.sh --no-topup      不从 npm 补老备份里缺的文件（排障用，会更容易判「备份不完整」）
 #   sh install.sh --repair-native 只重建原生界面目录 + 隐藏旧胶囊（不碰补丁、不重装插件）
 #   sh install.sh --rollback <版本>  切回已经装过的某个版本（只切软链 + 重挂 profile，不打补丁）
+#   sh install.sh --uninstall     一键卸载：还原补丁 + 关注入 + 摘 profile 登记 + 删原生面板（保留 dsh-purge 用户数据）
 #   sh install.sh --keep N        版本容器里留几个版本（默认 3，current 永远保留）
 #
 # 插件实体现在放 dsh-go/plugins/dsh-go-purge-full-versions/<版本>/，
@@ -38,6 +39,8 @@ FORCE_DIRTY=0
 NO_TOPUP=0
 ROLLBACK_TO=""
 KEEP=3
+UNINSTALL=0
+PROFILE_SET=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --plugin-only) MODE=plugin; shift ;;
@@ -51,6 +54,8 @@ while [ $# -gt 0 ]; do
     # 现在原样透传给 CLI（CLI 那边本来就有实现）。
     --force-dirty-backup) FORCE_DIRTY=1; shift ;;
     --no-topup)    NO_TOPUP=1; shift ;;
+    # 一键卸载：还原补丁 + 关注入 + 摘 profile 登记 + 删原生面板目录；用户数据保留
+    --uninstall)   UNINSTALL=1; shift ;;
     # 回滚：切到版本容器里已经装过的某一版（不重打补丁、不重新安装）
     --rollback)
       if [ -z "$2" ]; then
@@ -78,10 +83,10 @@ while [ $# -gt 0 ]; do
       if [ -z "$2" ]; then
         printf '✖ --profile 后面要跟 profile 名（例如 web）\n' >&2; exit 1
       fi
-      PROFILE=$2; shift 2 ;;
-    --profile=*)   PROFILE=${1#--profile=}; shift ;;
+      PROFILE=$2; PROFILE_SET=1; shift 2 ;;
+    --profile=*)   PROFILE=${1#--profile=}; PROFILE_SET=1; shift ;;
     -h|--help)
-      sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
       exit 0 ;;
     *) printf '✖ 不认识的参数：%s\n' "$1" >&2; exit 1 ;;
   esac
@@ -121,6 +126,39 @@ case "$HERE" in
 esac
 
 say() { printf '%s\n' "$*"; }
+
+# ── 一键卸载 ────────────────────────────────────────────────────────
+#
+# 顺序跟手动卸载一致：先还原补丁（要用仓库里的 patches/），再关注入、摘 profile
+# 登记、删原生面板目录；最后保留 ~/.dsh/dsh-purge 里的用户数据（不删）。
+# 不要求 dsh 命令在 PATH 里：profile 登记是直接改 package.json + 删软链，
+# 装不了 App 的机器也能卸。重复跑不报错。
+if [ "$UNINSTALL" = "1" ]; then
+  if [ "$DRY" = "1" ]; then
+    printf '✖ --dry 不支持 --uninstall：卸载没有预演模式（想先看现状用 /purge status）\n' >&2
+    exit 1
+  fi
+  say ""
+  say "════════════════════════════════════════"
+  say " dsh-go-purge-full 卸载"
+  say "════════════════════════════════════════"
+  say ""
+  if [ ! -f "$HERE/lib/uninstall.js" ]; then
+    printf '✖ 这里没有 lib/uninstall.js，卸载需要完整的插件仓库目录：%s\n' "$HERE" >&2
+    exit 1
+  fi
+  UN_ARGS=""
+  # 只有在用户明确给了 --profile 时才限定那个 profile；默认清所有 profile
+  [ "$PROFILE_SET" = "1" ] && UN_ARGS="--profile $PROFILE"
+  # shellcheck disable=SC2086
+  if ! UN_OUT=$(node "$HERE/lib/uninstall.js" "$DSH_ROOT" $UN_ARGS 2>&1); then
+    printf '%s\n' "$UN_OUT" | sed 's/^/  /'
+    exit 1
+  fi
+  printf '%s\n' "$UN_OUT" | sed 's/^/  /'
+  say ""
+  exit 0
+fi
 
 # ── 回滚：切到版本容器里已经装过的某一版 ────────────────────────────
 #

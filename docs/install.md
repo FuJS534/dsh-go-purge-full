@@ -58,6 +58,7 @@ git clone https://github.com/FuJS534/dsh-go-purge-full ~/dsh-go-purge-full && cd
 | `sh install.sh --force-dirty-backup` | 引擎里还留着上次的补丁时，不再拦着、强行往下走。**一般别用**——存出来的备份会是脏的，还原也撤不掉 |
 | `sh install.sh --no-topup` | 不从 npm 补老备份里缺的文件。排障用：默认会补，补不上才报「备份不完整」 |
 | `sh install.sh --rollback <版本>` | **切回已经装过的某个版本**：把 current 软链指过去（`dsh-go-purge-full-versions/<版本>`），再把 profile 里那条插件链接重挂到这一版，然后提示重启。不打补丁、不碰引擎文件。版本号写错会列出已有的版本 |
+| `sh install.sh --uninstall` | **一键卸载**：还原引擎补丁 → 关掉注入（正文先备份再删）→ 摘 profile 登记与 `node_modules` 链接 → 删原生面板目录与版本容器 → 保留 `~/.dsh/dsh-purge/` 里的用户数据。逐步打印、幂等、不要求 `dsh` 在 PATH 里；`--profile <名字>` 只清那一个 profile（默认全部）。和 `--dry` 互斥 |
 | `sh install.sh --keep N` | 版本容器里留几个版本（默认 3，含 current）。多出来的老版本在安装结束时清掉，current 永远保留 |
 | `sh install.sh --rollback=1.6.2` | 等号写法，同 `--rollback <版本>`；`--keep=2` 同理 |
 | `sh install.sh -h` / `--help` | 打印用法 |
