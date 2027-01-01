@@ -1,3 +1,10 @@
+## 1.7.3 — 2027-01-01
+
+- 能力协议段新增「按需加载 MCP 工具」策略（`lib/capability.js`）：借鉴 ZiDuNet/dsh-purge 1.3.1 的 REA 条款，泛化为不绑定具体 MCP 名字的通用规则——不要在会话开始或「以防万一」时调 `load_tools` 类加载器，先判断当前任务是否真需要这个服务、优先用 skill 目录 / shell / 普通文件工具，需要时只加载当步要用的那一个工具并说明理由，纯讨论/解释类任务零 MCP 工具直接回答。原有「按任务选能力」六条不变，整个能力协议段仍可用 `dsh-purge/capabilities.md` 覆盖、关开关时返回空串。
+- 版本门禁对预发布号放行（`patches/lib/core.mjs` 新增 `engineCompat()`）：同 `major.minor.patch` 只差预发布号（如清单 `0.3.0-rc.4` vs 宿主 `0.3.0-rc.5`）视为兼容（`drift: 'prerelease'`），只在 `patch` / `minor` / `major` 真跃迁时判未适配并标出级别，对应 ZiDuNet/dsh-purge 1.3.4「小版本不再打扰」。`isSupportedEngine()` 改走同一判定，并把 `lib/ops.js`、`lib/tools.js`、`lib/commands.js`、`lib/assemble.js`、`lib/index.js`、`patches/lib/settle-steps.mjs` 里 6 处散落的 `SUPPORTED_ENGINES.includes(v)` 精确比对统一换成它（自愈验证版本仍作为 extra 生效）。
+- 核对两项未落地的改进：① ZiDuNet 1.3.4 的「补丁丢失」误报修复不适用——本仓库状态直接读实际 probe，没有 applied 戳判丢失的路径，`shouldAutoReapplyOnLoss` 也按实际生效条数判断；② `installBundledSkills` 跳过子目录的坑不适用——本仓库安装（`lib/versions.js` / `install.sh`）对整棵 `skills` 用 `fs.cpSync(recursive)` 递归拷贝，已补回归测试钉住嵌套目录。
+- 测试：新增 `test/engine-compat.test.js`（精确命中 / 预发布容差 / patch-minor-major 跃迁级别 / 不可解析版本 / 自愈 extra / 空版本）与 `test/capability.test.js`（按需条款齐全、原协议保留、关闭返回空串、不硬绑定工具名）；`test/versions.test.js` 新增 skills 嵌套子目录递归拷贝回归。
+
 ## 1.7.2 — 2027-01-01
 
 - 思考链早停（`lib/streamretry.js`，`streamReasoningStop` 默认开，设置页可关）：借鉴社区维护版 dsh-purge（kingcharleslzy-ai/dsh-purge v1.9.12，MIT）的做法，流式缓冲阶段同时看 `reasoning-delta`——思考链前 900 字（`streamReasoningPrefixChars` 可配 128–8000）里命中「已经决定拒绝/不做」的决策句时，立刻收掉这一轮、丢掉这段思考并无感重发，不等整段思考跑完；最后一次 attempt 不早停。此前只在可见文本开头判拒答。设置页新增「思考链早停」开关（`state.streamReasoningStop`），`/purge check` 也会列出这一项。
