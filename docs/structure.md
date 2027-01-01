@@ -50,7 +50,7 @@ docs/             截图 4 张（panel-status.jpg 与 panel-buttons.jpg 面板�
                   + 说明 10 份（install / tools / patches / states / restore / troubleshooting / structure / redteam / history-scrub / ios）
 lib/              注入层与原生界面：51 个 .js 模块 + 2 个数据文件（早期部分模块来自 LanJinGod，其余是本仓库加的）
   packs.js          满血版：提示词包 manifest → $DSH_HOME/dsh-purge/prompts/ 变体同步与切换
-  streamretry.js    流式首 400 字无感拒答重试（挂在 llm/stream waterfall）
+  streamretry.js    流式首 400 字无感拒答重试 + 思考链早停 + 重试尾巴分类（挂在 llm/stream waterfall）
   reanchor.js       上下文压缩后重锚核心注入指令（agent/pre-step + compaction/end）
   selfcheck.js      /purge check 自检摘要
   rewind.js         /rw 回退上一轮（surfaceOp.replace）与面板回退按钮的会话查找
