@@ -57,6 +57,9 @@ git clone https://github.com/FuJS534/dsh-go-purge-full ~/dsh-go-purge-full && cd
 | `sh install.sh --repair-native` | **只重建原生界面目录**，不碰补丁层、也不重装插件。会给 `ui.json` 写一条「隐藏旧胶囊」的记录（这是重建过程的一部分）。给「插件目录坏了、App 起不来」的机器用——不卸载、不重装，一条命令修好 |
 | `sh install.sh --force-dirty-backup` | 引擎里还留着上次的补丁时，不再拦着、强行往下走。**一般别用**——存出来的备份会是脏的，还原也撤不掉 |
 | `sh install.sh --no-topup` | 不从 npm 补老备份里缺的文件。排障用：默认会补，补不上才报「备份不完整」 |
+| `sh install.sh --rollback <版本>` | **切回已经装过的某个版本**：把 current 软链指过去（`dsh-go-purge-full-versions/<版本>`），再把 profile 里那条插件链接重挂到这一版，然后提示重启。不打补丁、不碰引擎文件。版本号写错会列出已有的版本 |
+| `sh install.sh --keep N` | 版本容器里留几个版本（默认 3，含 current）。多出来的老版本在安装结束时清掉，current 永远保留 |
+| `sh install.sh --rollback=1.6.2` | 等号写法，同 `--rollback <版本>`；`--keep=2` 同理 |
 | `sh install.sh -h` / `--help` | 打印用法 |
 
 装到哪个目录都行，用 `~`（也就是 `$HOME`）而不是写死 `/root`——因为**不同环境家目录不一样**：
@@ -73,10 +76,30 @@ git clone https://github.com/FuJS534/dsh-go-purge-full ~/dsh-go-purge-full && cd
 
 **放家目录下的任何位置都行**：`~/dsh-go-purge-full`、`~/tools/dsh-go-purge-full`、`~/src/dsh-go-purge-full`。推荐放在重启后还在的地方，因为它是你以后 `git pull` 更新的源头——仓库没了，插件还能跑，但只能停在当前版本。
 
-> **原生界面目录是一份副本，不是快捷方式。** 装的时候把仓库里那 10 项复制进去（共约 1.1 MB），之后仓库被删、被移走、被 git 操作搞乱，这个目录都完整，App 照常启动。
+> **原生界面目录是版本容器，实体是一份副本、不是快捷方式。** 每装一次就把仓库里那些项复制成 `~/.dsh/dsh-go/plugins/dsh-go-purge-full-versions/<版本>/`（共约 1.1 MB），`~/.dsh/dsh-go/plugins/dsh-go-purge-full` 永远是指向 current 的软链——之后仓库被删、被移走、被 git 操作搞乱，版本容器里那份都完整，App 照常启动。老装法（原地覆盖出来的真目录）在第一次安装时会被整体挪进版本目录，不会丢东西。
 > **代价**：git pull 之后要再同步一次——点面板上的「更新」会自动做（拉代码 → 还原补丁 → 重打补丁 → 同步副本，一次做完；设置页关掉「自动重打补丁」时跳过还原与重打）。
 >
 > **已经中招的机器**（App 反复报 start failed: .../dsh-go/plugins/dsh-go-purge-full/LICENSE）：在终端里跑 sh install.sh --repair-native，只重建那个目录，别的一概不动。
+
+## 版本容器与回滚
+
+插件实体不再原地覆盖，而是每版各放一份：
+
+```
+~/.dsh/dsh-go/plugins/
+├── dsh-go-purge-full -> dsh-go-purge-full-versions/1.6.3   （current 软链，app 扫的就是它）
+└── dsh-go-purge-full-versions/
+    ├── 1.6.2/  （package.json / lib / patches / … + BUILDINFO.json）
+    └── 1.6.3/  （同上）
+```
+
+- **软链是相对的**（`dsh-go-purge-full-versions/<版本>`），整个 `~/.dsh` 搬走也不会断。
+- 每版根目录有一份 `BUILDINFO.json`：`version` / `builtAt` / `installerSha256` / `installerBytes` / `source`（`install.sh` 还是面板更新 `panel-update`）。排障时一眼看出这份是谁装的、装的哪一版：`node ~/dsh-go-purge-full/lib/versions.js info ~/.dsh/dsh-go/plugins/dsh-go-purge-full`。
+- **回滚**：`sh install.sh --rollback 1.6.2` —— 切软链 + 把 profile 的插件链接重挂到这一版 + 提示重启。不打补丁，也不碰引擎文件。
+- **留几版**：`sh install.sh --keep N`（默认 3）。清理按目录时间排，**current 永远保留**。
+- **看现有版本**：`node ~/dsh-go-purge-full/lib/versions.js list ~/.dsh`（`*` 标的是 current）。
+- 面板上的「更新」也是往版本容器里落新一版，所以点按钮更新之后同样能 `--rollback` 回去。
+- 这套目录只有 dsh-go 手机端才有（脚本靠 `/etc/dsh-app/runtime.json` 判断），普通 Linux / macOS 上没有原生界面目录，也就没有版本容器，`--rollback` 会提示没有这个版本。
 
 ## 安卓也可以用 npm 装
 
