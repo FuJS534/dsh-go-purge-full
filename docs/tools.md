@@ -25,6 +25,7 @@
 | `/purge on` / `/purge off` | 开关注入 |
 | `/purge apply [force]` | 开启并确保正文存在 |
 | `/purge revert` | 关闭并把正文备份到 `dsh-purge/backups/` |
+| `/purge uninstall [profile]` | 一键卸载：还原补丁 + 关注入 + 摘 profile 登记 + 删原生面板目录（保留 `dsh-purge/` 用户数据），逐步打印、幂等 |
 | `/purge seed [force]` | 重写包内默认正文到 `prompt-inject.md` |
 | `/purge scrub show` / `on` / `off` | 历史清洗开关：关掉后历史里的旧回复不再改写作废。详见 [历史清洗](history-scrub.md) |
 | `/purge norm on\|off\|show` | 输入归一化开关与当前词表 |

@@ -544,6 +544,17 @@ cd "$(readlink -f ~/.dsh/profiles/web/node_modules/dsh-go-purge-full)" && sh ins
 
 ## 6. 卸载与还原
 
+**一键卸载（推荐）**：在插件仓库目录（不管装了没装过，重复跑都不报错）：
+
+```sh
+cd "$(readlink -f ~/.dsh/profiles/web/node_modules/dsh-go-purge-full 2>/dev/null || echo ~/dsh-go-purge-full)" 2>/dev/null || true
+sh install.sh --uninstall
+```
+
+它会逐步打印并做完五件事：① 用已有备份还原引擎补丁；② 关掉注入（正文先备份到 `dsh-purge/backups/` 再删主文件）；③ 从所有 profile 的 `dependencies` / `dsh.profile.bundles` 摘掉插件、删 `node_modules` 软链；④ 删原生面板目录 `~/.dsh/dsh-go/plugins/dsh-go-purge-full` 与版本容器，并撤掉 `ui.json` 里隐藏插件胶囊那条；⑤ **保留** `~/.dsh/dsh-purge/` 里的用户数据（`models.json`、正文/补丁备份、`config-guard` 快照）不删，把路径打出来。`--profile <名字>` 只清那一个 profile，默认清全部。装好插件后也可以在输入框敲 `/purge uninstall`，走的是同一份逻辑。
+
+下面这套是**手动卸载**（脚本用不了、或想自己逐条核对时用）：
+
 > **卸载前先把这份 README 复制到仓库外**（`cp README.md ~/dsh-purge-readme.md`）——第 ③ 步会删掉整个仓库目录，手册和备份路径说明会跟着没。
 >
 > **即使仓库和备份都没了也救得回来**：下面的「备份没了」那条路不依赖仓库、不依赖备份，按 `/opt/dsh/package-lock.json` 重装原版包。
@@ -638,7 +649,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge-full 就算干净
 | Node | 20+（用到 `node --check` 和 ESM） |
 | **包管理器** | **pnpm**（`dsh plugin` 底层就是调 pnpm，缺了会报 `dsh: pnpm was not found`） |
 | 运行时依赖 | 零。插件本身只用 Node 内置模块 |
-| 体积 | 398 个文件 / 约 3.1 MB（含截图、文档、技能库与提示词包；连 `.git` 一起克隆下来约 12 MB） |
+| 体积 | 400 个文件 / 约 3.1 MB（含截图、文档、技能库与提示词包；连 `.git` 一起克隆下来约 12 MB） |
 
 **引擎版本适配表**（这张表同时决定「点一键开启」和「点还原」会不会被拦）：
 
@@ -666,7 +677,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge-full 就算干净
 |---|---|---|
 | 目标 | PC 上的 DSH | dsh-go |
 | 注入方式 | 自带 `core.js`（177 KB，补丁表已拆去 `lib/patches/`），逐句改写系统提示 | 在装配环节整段替换 |
-| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **398 个文件 / 约 3.1 MB**（打包 348 文件；lib 目录 15410 行、lib+patches 17622 行） |
+| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **400 个文件 / 约 3.1 MB**（打包 348 文件；lib 目录 15645 行、lib+patches 17857 行） |
 | 补丁 | 自带（`lib/patches/` 拆成 6 个模块，83 条） | 导成 `patches.json`（105 条）+ 独立执行器 |
 | 桌面功能 | asar 解包、计划任务 | 无 |
 | 面板 | `packages/purge-panel/` 独立 Web 面板 | 原生面板（Web 版不移植，理由见[刻意不做的几件事](#刻意不做的几件事)） |
