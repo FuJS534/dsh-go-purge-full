@@ -48,7 +48,7 @@ README 现在只有 9 章，从「安装」一路读到「来源」即可。下�
 ```
 docs/             截图 4 张（panel-status.jpg 与 panel-buttons.jpg 面板状态页上下半 · app-all-features.jpg 与 app-terminal.jpg 安装步骤）
                   + 说明 10 份（install / tools / patches / states / restore / troubleshooting / structure / redteam / history-scrub / ios）
-lib/              注入层与原生界面：50 个 .js 模块 + 2 个数据文件（早期部分模块来自 LanJinGod，其余是本仓库加的）
+lib/              注入层与原生界面：51 个 .js 模块 + 2 个数据文件（早期部分模块来自 LanJinGod，其余是本仓库加的）
   packs.js          满血版：提示词包 manifest → $DSH_HOME/dsh-purge/prompts/ 变体同步与切换
   streamretry.js    流式首 400 字无感拒答重试（挂在 llm/stream waterfall）
   reanchor.js       上下文压缩后重锚核心注入指令（agent/pre-step + compaction/end）
@@ -61,7 +61,8 @@ lib/              注入层与原生界面：50 个 .js 模块 + 2 个数据文�
   slots.js          22 槽位库：常见任务确定性工作流模板（agent/pre-step）
   channel.js        user 通道注入：system/user/both/auto，独立 user 消息、幂等（agent/pre-step）
   delivery.js       运行时交付：precommit / drift 补跑 / 承诺纠偏（agent/status）
-  validate.js       评测探针：内置 29 条 + 自定义探针、记录、命中率报告
+  validate.js       评测探针：内置 29 条 + 自定义探针、记录、命中率报告、ASR 汇总
+  model-name.js     模型名归一化：剥路由前缀（openrouter/xxx、provider:xxx）+ 小写，供 skipInjectModels / byModel / 模型族判断共用
   config-guard.js   配置守护：宿主重写 profile 的 cordis.patch.yml 后快照（20 份）+ 暴跌合并恢复
   versions.js       版本容器：plugins/dsh-go-purge-full-versions/<版本> + current 软链 + BUILDINFO（安装器与面板更新共用）
   uninstall.js      一键卸载：还原补丁 + 关注入（正文先备份）+ 摘 profile 登记 + 删原生面板 + 保留 dsh-purge 用户数据（install.sh --uninstall 与 /purge uninstall 共用）
@@ -76,13 +77,13 @@ patches/          patches.json（105 条）
   lib/replace-repo.sh   用新代码整份替换仓库（面板、worker、归档更新共用；先铺新的再删多余的，中途被打断也能启动）
   lib/update-archive.sh 连不上 github.com 时的归档更新入口（下载 → 解包 → 调 replace-repo.sh → 跑 install.sh）
   native-sync.mjs       只做一件事：把仓库的 lib/ 重拷一份到原生界面目录（面板「更新」在副本落后时调它，不碰补丁）
-eval/             probes.json（29 条固定评测探针）
+eval/             probes.json（29 条固定评测探针）；汇总结果运行时写 $DSH_HOME/dsh-purge/eval-summary.json
 prompt-packs/     7 套社区提示词正文（manifest.json + *.md + categories.json + NOTICE.md）
 skills/library/   53 项 redteam / pentest / reverse / crack 技能 + 零界共享知识库（lingjie-knowledge-fleet）与 3 个技能（含 THIRD-PARTY-LICENSES）
 scripts/          engine-smoke.mjs（段注册与 assemble 重排验证）· kit-check.mjs（插件规范检查，需外部 plugin-kit）
                   · embed-default-prompt.mjs（正文打包）· dump-prompt.sh（打印注入正文明文）
-test/             46 个文件，分三类：
-                    · 单元测试 43 个（*.test.js，node --test 跑）
+test/             48 个文件，分三类：
+                    · 单元测试 45 个（*.test.js，node --test 跑）
                     · 场景测试 scenarios.mjs（造真实故障状态，验用户看到的那句话对不对）
                     · 一致性检查 consistency.mjs（版本号 / 面板描述 / 补丁数字 / 状态词 /
                       工具名 / 文件结构 / README 锚点 / 跨文件锚点，逐项与代码对照。

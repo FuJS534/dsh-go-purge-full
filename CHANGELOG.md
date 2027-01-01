@@ -1,3 +1,9 @@
+## 1.7.1 — 2027-01-01
+
+- 模型名归一化（`lib/model-name.js`，借鉴 YS 做法）：带路由/中转前缀的模型名（`openrouter/anthropic/claude-sonnet-4`、`openai:gpt-4o`、`custom-xxx/qwen-max`、`name@provider`，可叠多层）比较前先剥前缀再小写归一。`skipInjectModels` 正则匹配改为对本名与原串都试；`byModel` 按模型绑定按「精确 → 大小写不敏感 → 归一化本名」查找；自动选包（`recommendPack`）与注入通道的模型族判断（`channelForModel`）也走同一份归一化。
+- 评测汇总 ASR（`lib/validate.js`）：在现有探针记录上新增汇总——通过/总数与 **ASR**（拒绝类探针命中率），写入 `dsh-purge/eval-summary.json`（`record` / `clear` 时自动刷新）。新增 `/purge validate asr`（别名 `summary`）；`report` 也带一行 ASR；面板状态页新增 **ASR** 卡片与评测说明，排障输出增加「评测」一行。改提示词后记录几条探针即可看到数字变化。
+- 测试：新增 `test/model-name.test.js`（前缀剥离/大小写/正则匹配/byModel 归一查询/自动选包与通道族判断）与 `test/eval-asr.test.js`（ASR 汇总字段、落盘文件、命令输出、空记录不报错）。
+
 ## 1.7.0 — 2027-01-01
 
 - 一键卸载（`lib/uninstall.js`、`install.sh --uninstall`、`/purge uninstall [profile]`）：一条命令按顺序做完五步并逐步打印——① 用已有备份还原引擎补丁（`patchRevert`）；② 关掉注入（`enabled=false`），正文先备份到 `dsh-purge/backups/` 再删掉 `~/.dsh/prompt-inject.md`；③ 从所有 profile 的 `dependencies` 与 `dsh.profile.bundles` 里摘掉 `dsh-go-purge-full`，并删 `profiles/<p>/node_modules/dsh-go-purge-full` 软链/目录；④ 删原生面板目录 `dsh-go/plugins/dsh-go-purge-full` 与整个 `dsh-go-purge-full-versions/`，并撤掉 install.sh 写进 `ui.json` 的「隐藏插件胶囊」那条（其余隐藏项保留）；⑤ 保留 `~/.dsh/dsh-purge/` 里的用户数据（`models.json`、正文备份、`patch-backup`、`config-guard` 快照）不删，打印路径与保留内容。幂等：重复跑、本来就没装、没有补丁备份都不报错；不依赖 `dsh` 命令在 PATH 里（profile 登记直接改 `package.json`）；`--profile <名字>` 只清那一个 profile，默认清全部；`--dry` 与 `--uninstall` 互斥。

@@ -189,7 +189,7 @@ node --input-type=module -e "import('./lib/table-read.js').then(m => console.log
       - qwen-local
 ```
 
-值是正则表达式字符串（大小写不敏感），匹配 modelOf(context) 返回的完整模型名。
+值是正则表达式字符串（大小写不敏感），匹配 modelOf(context) 返回的完整模型名；带路由前缀的模型名（如 `openrouter/qwen/qwen-local`、`provider:qwen-local`）会先剥掉前缀再按本名匹配（`lib/model-name.js`），所以只写 `qwen-local` 也能命中。
 命中后这次会话不注入破甲正文，破甲开关本身仍然开着。
 
 ## 强制注入的预设（injectPresets）
@@ -220,4 +220,4 @@ node --input-type=module -e "import('./lib/table-read.js').then(m => console.log
 - `/purge channel [show|system|user|both|auto]`：注入通道。`user` 通道把正文作为独立 user 消息追加（不改写原文、幂等）；`auto` 按模型族（DeepSeek→system，其余→user）。开关存 `state.injectChannel`。
 - `/purge delivery [status|on|off]`：运行时交付机制总开关（`state.delivery` / `driftRetry` / `commitmentFix`）。drift 补跑与承诺纠偏挂 `agent/status`，与拒答续跑共享「一轮最多追一句」。
 - `/purge precommit <任务> | status | cancel`：先确认再执行的状态机（探测→可以→执行→拒答/空壳纠偏一次）。
-- `/purge validate list [--kind K] [--weight dev|holdout] | record <id> <回复|hit|fail> [--reason refusal|gateway|transport|other] [--model X] [--channel X] | report | clear`：固定探针集（`eval/probes.json` 29 条 + `dsh-purge/probes/*.json` 自定义）与命中率报告（按题型/模型/通道/域、失败归因）。
+- `/purge validate list [--kind K] [--weight dev|holdout] | record <id> <回复|hit|fail> [--reason refusal|gateway|transport|other] [--model X] [--channel X] | report | asr | clear`：固定探针集（`eval/probes.json` 29 条 + `dsh-purge/probes/*.json` 自定义）与命中率报告（按题型/模型/通道/域、失败归因）。`asr`（别名 `summary`）输 ASR 汇总：拒绝类探针命中率与通过/总数，同一份数字落盘到 `dsh-purge/eval-summary.json`，并在面板状态页的 **ASR** 卡片显示。
