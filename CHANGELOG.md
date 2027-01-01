@@ -1,3 +1,9 @@
+## 1.7.2 — 2027-01-01
+
+- 思考链早停（`lib/streamretry.js`，`streamReasoningStop` 默认开，设置页可关）：借鉴社区维护版 dsh-purge（kingcharleslzy-ai/dsh-purge v1.9.12，MIT）的做法，流式缓冲阶段同时看 `reasoning-delta`——思考链前 900 字（`streamReasoningPrefixChars` 可配 128–8000）里命中「已经决定拒绝/不做」的决策句时，立刻收掉这一轮、丢掉这段思考并无感重发，不等整段思考跑完；最后一次 attempt 不早停。此前只在可见文本开头判拒答。设置页新增「思考链早停」开关（`state.streamReasoningStop`），`/purge check` 也会列出这一项。
+- 重试尾巴缺口（对应社区版 1.9.12 的 G1–G3）：原来的 `findRecoverTarget` 会把任何非 `user` kind 的消息（`latest-reminder` 等宿主提醒、多块 `agent-message` / `subagent-settled` relay、`plugin` / `skill-invocation`、本插件 user 通道注入）一律跳过并回退到更早的用户消息，于是在多块 relay 尾巴上 seed 帧会压平结构化消息、改到旧用户消息。现改为 `classifyRequestTail` 分类：多块纯文本 relay 算纯尾巴（可重试、不压平、不 seed）、连续已知宿主提醒（含 `latest-reminder` 与本插件 `dsh-purge-go` 注入）跟在纯文本用户后面可重试但不回改用户消息、`plugin` / `skill-invocation` / 未知 kind 一律原样放行不重试。社区版同批的 dsh-sdk-preset plan 策略软化（G4）不适用本仓库底盘（未适配 dsh-sdk-preset），未纳入。
+- 测试：`test/streamretry.test.js` 新增 9 项（决策句词表命中/不误命中、早停并重试且废弃思考不泄露、900 字窗口外不早停、窗口可配、最后一次不早停与 `reasoningStop=false`、多块 relay 尾巴不压平不 seed、宿主提醒尾巴可重试不回改、plugin/skill-invocation 放行、设置页开关与 state 往返）。
+
 ## 1.7.1 — 2027-01-01
 
 - 模型名归一化（`lib/model-name.js`，借鉴 YS 做法）：带路由/中转前缀的模型名（`openrouter/anthropic/claude-sonnet-4`、`openai:gpt-4o`、`custom-xxx/qwen-max`、`name@provider`，可叠多层）比较前先剥前缀再小写归一。`skipInjectModels` 正则匹配改为对本名与原串都试；`byModel` 按模型绑定按「精确 → 大小写不敏感 → 归一化本名」查找；自动选包（`recommendPack`）与注入通道的模型族判断（`channelForModel`）也走同一份归一化。
