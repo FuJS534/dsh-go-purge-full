@@ -188,3 +188,19 @@ test('pointCurrent 能顶掉老布局的真目录', () => {
   pointCurrent(home, '1.0.0')
   assert.equal(fs.lstatSync(link).isSymbolicLink(), true)
 })
+
+
+test('skills 子目录递归拷贝：skills/library 下的嵌套目录不会被漏装', () => {
+  const home = tempDir()
+  const src = fakeRepo('1.9.0')
+  fs.mkdirSync(path.join(src, 'skills', 'library', 'deep', 'nested'), { recursive: true })
+  fs.writeFileSync(path.join(src, 'skills', 'library', 'deep', 'nested', 'SKILL.md'), '# deep skill\n')
+  const r = installVersion(home, src, { keep: 3 })
+  assert.equal(r.ok, true, r.error)
+  const dir = path.join(versionsRoot(home), '1.9.0')
+  assert.equal(
+    fs.existsSync(path.join(dir, 'skills', 'library', 'deep', 'nested', 'SKILL.md')),
+    true,
+    '嵌套在 skills/library/<组>/<子目录> 下的 SKILL.md 必须一起装进去',
+  )
+})

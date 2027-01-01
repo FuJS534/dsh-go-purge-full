@@ -173,7 +173,7 @@ export async function runSettleSteps(ctx) {
       try {
         const core = await import(pathToFileURL(path.join(here, 'core.mjs')).href)
         v = core.engineVersion(root) || ''
-        supported = !v || core.SUPPORTED_ENGINES.includes(v)
+        supported = !v || (typeof core.isSupportedEngine === 'function' ? core.isSupportedEngine(v) : core.SUPPORTED_ENGINES.includes(v))
       } catch { /* 读不到版本就当支持，保持旧行为 */ }
       if (supported) {
         setEnabled(home, true)

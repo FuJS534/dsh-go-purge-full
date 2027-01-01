@@ -413,11 +413,57 @@ export function appVersion() {
 /** 插件当前适配的引擎版本。加新的就在这儿加一行，README 那张表跟着改。 */
 export const SUPPORTED_ENGINES = ['0.2.2-rc.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4']
 
-/** 版本是否在适配清单内；extra 为插件自愈验证后追加的版本。 */
+/** 解析版本号；解析不了返回 null。 */
+function parseEngineVersion(raw) {
+  const m = String(raw ?? "").trim().match(/^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/);
+  if (!m) return null;
+  return {
+    major: Number(m[1]), minor: Number(m[2]), patch: Number(m[3]),
+    pre: m[4] ? String(m[4]).split(".") : [],
+  };
+}
+
+/** 两个版本之间的跃迁级别（major / minor / patch），同基线返回 null。 */
+function versionDriftLevel(a, b) {
+  if (!a || !b) return null;
+  if (a.major !== b.major) return "major";
+  if (a.minor !== b.minor) return "minor";
+  if (a.patch !== b.patch) return "patch";
+  return null;
+}
+
+/**
+ * 引擎版本是否适配。
+ *
+ * 同 major.minor.patch 只差预发布号（0.3.0-rc.4 vs rc.5）视为兼容：官方发版节奏很密，
+ * 同一基线内的源码几乎不动，按精确版本号报警只会让用户每装一次预发布版就看到「未适配」。
+ * 只有 patch / minor / major 真正跃迁（或者 parsed 不同基线）才算未适配。
+ *
+ * @returns {{supported:boolean, exact:boolean, drift:null|"prerelease"|"patch"|"minor"|"major"}}
+ */
+export function engineCompat(version, extra) {
+  if (!version) return { supported: true, exact: false, drift: null };
+  const targets = [...SUPPORTED_ENGINES, ...(Array.isArray(extra) ? extra : [])];
+  if (targets.includes(version)) return { supported: true, exact: true, drift: null };
+  const a = parseEngineVersion(version);
+  if (!a) return { supported: false, exact: false, drift: null };
+  let prerelease = false;
+  const levels = [];
+  for (const t of targets) {
+    const b = parseEngineVersion(t);
+    if (!b) continue;
+    const level = versionDriftLevel(a, b);
+    if (!level) { prerelease = true; continue; }
+    levels.push(level);
+  }
+  if (prerelease) return { supported: true, exact: false, drift: "prerelease" };
+  const drift = levels.includes("patch") ? "patch" : levels.includes("minor") ? "minor" : levels.includes("major") ? "major" : null;
+  return { supported: false, exact: false, drift };
+}
+
+/** 版本是否在适配清单内（或只差预发布号）；extra 为插件自愈验证后追加的版本。 */
 export function isSupportedEngine(version, extra) {
-  if (!version) return true;
-  if (SUPPORTED_ENGINES.includes(version)) return true;
-  return Array.isArray(extra) && extra.includes(version);
+  return engineCompat(version, extra).supported;
 }
 
 export function engineInfo(root) {
