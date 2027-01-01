@@ -32,6 +32,7 @@
 | `/purge norm test <文本>` | 看一段文本会被归一化成什么（含占位符对照） |
 | `/purge refusal status\|clear [会话]\|threshold <N>\|on\|off` | 拒答记忆：查看 / 清除 / 调升档阈值 |
 | `/purge badge status\|clear\|on\|off` | 实时徽标：最近一条回复的 ✓ / ◐ / ✗ 判定 |
+| `/purge configguard status\|on\|off\|history\|restore` | 配置守护：宿主重写 `cordis.patch.yml` 后快照 + 合并恢复；`history` 看操作记录，`restore` 手动写回最近一份快照，`on` / `off` 开关（`state.configGuard`） |
 | `/purge slots list\|show <id>\|match <文本>\|on\|off` | 22 槽位库：列表、查看、命中测试与开关 |
 | `/purge prompt show` | 看正文前 1200 字 |
 | `/purge prompt hash` | 当前正文的 sha256（对照 `sh scripts/dump-prompt.sh \| sha256sum`） |

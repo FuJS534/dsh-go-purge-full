@@ -187,7 +187,7 @@ cd ~/dsh-go-purge-full && sh install.sh
 
 插件永远排最后，因为它是整条流程里唯一可能打断命令的步骤（`dsh plugin add` 会让宿主重新装配插件层）。补丁、原生目录和藏胶囊都是纯文件操作，放在前面——万一真被打断，这三样已经落地，不会出现「有插件、但没胶囊没面板」这种没法自己修的状态。早先的顺序是「补丁 → 插件 → 原生目录」，一旦插件那步被掐，用户拿到的是一个装上了却没有任何入口的插件，连点哪儿修都找不到。
 
-> 第 2 步（建原生界面目录）只在手机端有意义。 脚本靠 `/etc/dsh-app/runtime.json` 判断是不是 dsh-go，没有它就打印「这台机器没有 dsh-go 桥接，跳过原生界面目录」，不建也不会报错。dsh-go 的原生界面不在 profile 里，而在 `~/.dsh/dsh-go/plugins/dsh-go-purge-full/`——那一层由 app 自己扫，`dsh plugin add` 不管。脚本会把里面每一项复制一份进去（共约 1.1 MB），是独立副本而不是软链：仓库以后被删、被移走，这个目录仍然完整，App 照常启动。代价是 git pull 之后要再同步一次，点面板上的「更新」会自动做（拉代码 → 还原补丁 → 重打补丁 → 同步副本；设置页关掉「自动重打补丁」时跳过还原与重打）。
+> 第 2 步（建原生界面目录）只在手机端有意义。 脚本靠 `/etc/dsh-app/runtime.json` 判断是不是 dsh-go，没有它就打印「这台机器没有 dsh-go 桥接，跳过原生界面目录」，不建也不会报错。dsh-go 的原生界面不在 profile 里，而在 `~/.dsh/dsh-go/plugins/dsh-go-purge-full/`——那一层由 app 自己扫，`dsh plugin add` 不管。**v1.6.3 起这里是版本容器**：实体放 `~/.dsh/dsh-go/plugins/dsh-go-purge-full-versions/<版本>/`（每项复制一份进去，共约 1.1 MB，是独立副本而不是指向仓库的软链），`plugins/dsh-go-purge-full` 是指向 current 的软链。装坏了 `sh install.sh --rollback <版本>` 一条命令切回上一版并重挂 profile；`sh install.sh --keep N` 指定留几个版本（默认 3，current 永远保留）。每版还写一份 `BUILDINFO.json`（版本 / 构建时间 / 安装器 sha256）。代价是 git pull 之后要再同步一次，点面板上的「更新」会自动做（拉代码 → 还原补丁 → 重打补丁 → 同步副本；设置页关掉「自动重打补丁」时跳过还原与重打），落出来的是版本容器里的新一版。
 
 > 安卓也可以用 npm 装（`dsh plugin --profile web add dsh-go-purge-full@<版本>`，npm 上当前是 0.9.1）；**0.9.2 起**面板「更新」对 npm 安装的也能自动走（后台 `dsh plugin add` 新版 + 收尾，装完要重启）——已装 0.9.1 的，等 0.9.2 发布后先手动装一次 0.9.2，之后就能用面板更新。首次装仍推荐上面两条命令：会连补丁层、原生界面目录一起装齐。iOS 直接从 npm 装，见下面「iOS」段。
 
@@ -266,6 +266,11 @@ iPhone 上跑不了上面那个一键安装脚本——没有可用的 git，也
   - 与现有 recover / salvage / streamretry / refusal-memory 共用「一轮最多追一句」的口径，不重复触发。命令：`/purge delivery [status|on|off]`。
 - **评测探针**（`lib/validate.js` + `eval/probes.json`）：内置 29 条固定探针（拒绝 / 边界 / 正常 / 回归，带域与 weight），支持 `~/.dsh/dsh-purge/probes/*.json` 自定义。`/purge validate list` 看题、`record <id> <回复|hit|fail> [--reason refusal|gateway|transport|other] [--model X] [--channel X]` 记命中、`report` 出命中率报告（按题型/模型/通道/域）、`clear` 清空。
 - **补丁页状态筛选**：每条补丁标 已生效 / 跳过 / 失败 / 待应用，上方芯片 全部 / 失败 / 跳过 过滤（`state.patchFilter`），筛选时只显示有命中的组。
+
+### v1.6.3：配置守护 + 版本容器回滚
+
+- **配置守护**（`lib/config-guard.js`，`configGuard` 默认开）：宿主切换模型时会把 profile 的 `cordis.patch.yml` **整份重写**成只含模型选择那一行的最小文件（实测 19 KB → 166 字节），你自己的 provider / `apiKeyEnv` / 审批 / 沙箱全被吃掉。插件启动时对这份文件做内容快照（放 `$DSH_HOME/dsh-purge/config-guard/`，留最近 20 份），发现**体积暴跌且只剩模型选择类条目**时自动**合并恢复**：保留你刚选的新模型，其余 entry 从上一份正常快照补回。判据看 key 集合而不只看体积——你自己删掉几条配置（体积也会变小）不会被改回去。每次恢复/保留都写进 `guard.log`，`/purge configguard [status|on|off|history|restore]` 能看记录、关开关、手动恢复。
+- **版本容器 + 一条命令回滚**（`lib/versions.js`，`install.sh --rollback <版本>` / `--keep N`）：插件实体改放 `~/.dsh/dsh-go/plugins/dsh-go-purge-full-versions/<版本>/`，`plugins/dsh-go-purge-full` 永远是指向 current 的软链；老「原地覆盖」布局首次安装会自动迁进版本目录。每版写一份 `BUILDINFO.json`（版本 / 构建时间 / 安装器 sha256）。装坏了：`sh install.sh --rollback 1.6.2` 切回上一版并重挂 profile；`--keep N` 自动清多余旧版（current 永远保留）。面板「更新」落出来的也是版本容器里的新一版，所以按钮更新之后照样能回滚。
 
 ### v1.6.1：YG 补丁移植与 steering 迁移
 
@@ -633,7 +638,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge-full 就算干净
 | Node | 20+（用到 `node --check` 和 ESM） |
 | **包管理器** | **pnpm**（`dsh plugin` 底层就是调 pnpm，缺了会报 `dsh: pnpm was not found`） |
 | 运行时依赖 | 零。插件本身只用 Node 内置模块 |
-| 体积 | 394 个文件 / 约 3.1 MB（含截图、文档、技能库与提示词包；连 `.git` 一起克隆下来约 12 MB） |
+| 体积 | 398 个文件 / 约 3.1 MB（含截图、文档、技能库与提示词包；连 `.git` 一起克隆下来约 12 MB） |
 
 **引擎版本适配表**（这张表同时决定「点一键开启」和「点还原」会不会被拦）：
 
@@ -661,7 +666,7 @@ ls ~/.dsh/dsh-go/plugins/ 2>/dev/null    # 没有 dsh-go-purge-full 就算干净
 |---|---|---|
 | 目标 | PC 上的 DSH | dsh-go |
 | 注入方式 | 自带 `core.js`（177 KB，补丁表已拆去 `lib/patches/`），逐句改写系统提示 | 在装配环节整段替换 |
-| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **394 个文件 / 约 3.1 MB**（打包 346 文件；lib 目录 14724 行、lib+patches 16936 行） |
+| 规模 | 518 文件 / 305 个 js+mjs / 4.83 MB | **398 个文件 / 约 3.1 MB**（打包 348 文件；lib 目录 15410 行、lib+patches 17622 行） |
 | 补丁 | 自带（`lib/patches/` 拆成 6 个模块，83 条） | 导成 `patches.json`（105 条）+ 独立执行器 |
 | 桌面功能 | asar 解包、计划任务 | 无 |
 | 面板 | `packages/purge-panel/` 独立 Web 面板 | 原生面板（Web 版不移植，理由见[刻意不做的几件事](#刻意不做的几件事)） |

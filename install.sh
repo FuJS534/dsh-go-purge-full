@@ -8,10 +8,21 @@
 #   sh install.sh --force-dirty-backup  引擎还留着上次补丁时强行往下走（一般别用）
 #   sh install.sh --no-topup      不从 npm 补老备份里缺的文件（排障用，会更容易判「备份不完整」）
 #   sh install.sh --repair-native 只重建原生界面目录 + 隐藏旧胶囊（不碰补丁、不重装插件）
+#   sh install.sh --rollback <版本>  切回已经装过的某个版本（只切软链 + 重挂 profile，不打补丁）
+#   sh install.sh --keep N        版本容器里留几个版本（默认 3，current 永远保留）
+#
+# 插件实体现在放 dsh-go/plugins/dsh-go-purge-full-versions/<版本>/，
+# dsh-go/plugins/dsh-go-purge-full 是指向 current 的软链——装坏了能一条命令回滚。
 #
 # 注意：每次更新 App（装新版 APK）都会重装引擎包、把补丁冲掉，
 #       之后要重跑一次本脚本，或者跟插件说一句「重打补丁」。
 set -e
+
+# 原始参数的备份：参数解析会把 $@ 一路 shift 空，而下面「搬到持久目录」那步要把
+# 参数原样带过去重启自己。不存这一份的话，从 /tmp 里跑 install.sh --dry / --profile /
+# --rollback 会被静默当成「不带参数」重跑一遍（实测：--rollback 直接变成全量安装）。
+# 用字符串而不是 "$@"：set -e 之后到搬目录之间都在解析参数，已经没有原样的 $@ 了。
+SAVED_ARGS="$*"
 
 # 统一用 DSH_HOME（插件侧 dshHome() 认这个），否则用户改了 DSH_HOME 时
 # 备份会落在插件找不到的地方——「还原补丁」报没有备份，旧备份也不会被 prune。
@@ -25,6 +36,8 @@ MODE=full
 DRY=0
 FORCE_DIRTY=0
 NO_TOPUP=0
+ROLLBACK_TO=""
+KEEP=3
 while [ $# -gt 0 ]; do
   case "$1" in
     --plugin-only) MODE=plugin; shift ;;
@@ -38,6 +51,29 @@ while [ $# -gt 0 ]; do
     # 现在原样透传给 CLI（CLI 那边本来就有实现）。
     --force-dirty-backup) FORCE_DIRTY=1; shift ;;
     --no-topup)    NO_TOPUP=1; shift ;;
+    # 回滚：切到版本容器里已经装过的某一版（不重打补丁、不重新安装）
+    --rollback)
+      if [ -z "$2" ]; then
+        printf '✖ --rollback 后面要跟版本号（例如 1.6.2）。现有版本：\n' >&2
+        [ -f "$HERE/lib/versions.js" ] && node "$HERE/lib/versions.js" list "$DSH_ROOT" 2>/dev/null | sed 's/^/    /' >&2
+        exit 1
+      fi
+      ROLLBACK_TO=$2; shift 2 ;;
+    --rollback=*)
+      ROLLBACK_TO=${1#--rollback=}
+      if [ -z "$ROLLBACK_TO" ]; then printf '✖ --rollback 后面要跟版本号\n' >&2; exit 1; fi
+      shift ;;
+    # 版本容器里留几个版本（含 current）
+    --keep)
+      case "${2:-}" in
+        ''|*[!0-9]*) printf '✖ --keep 后面要跟一个正整数（例如 3）\n' >&2; exit 1 ;;
+      esac
+      KEEP=$2; shift 2 ;;
+    --keep=*)
+      case "${1#--keep=}" in
+        ''|*[!0-9]*) printf '✖ --keep 后面要跟一个正整数（例如 3）\n' >&2; exit 1 ;;
+      esac
+      KEEP=${1#--keep=}; shift ;;
     --profile)
       if [ -z "$2" ]; then
         printf '✖ --profile 后面要跟 profile 名（例如 web）\n' >&2; exit 1
@@ -45,7 +81,7 @@ while [ $# -gt 0 ]; do
       PROFILE=$2; shift 2 ;;
     --profile=*)   PROFILE=${1#--profile=}; shift ;;
     -h|--help)
-      sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'
       exit 0 ;;
     *) printf '✖ 不认识的参数：%s\n' "$1" >&2; exit 1 ;;
   esac
@@ -77,13 +113,59 @@ case "$HERE" in
         cp -R "$HERE/." "$SAVE/" 2>/dev/null || true
       fi
       [ -f "$SAVE/install.sh" ] || { printf '✖ 复制到 %s 失败\n' "$SAVE" >&2; exit 1; }
-      # exec 换过去，后面的 arg 原样传：用户敲的 --dry / --profile 不丢
-      exec sh "$SAVE/install.sh" "$@"
+      # exec 换过去，参数用开头存下的那份（$@ 此时已被解析循环 shift 空）
+      # shellcheck disable=SC2086
+      exec sh "$SAVE/install.sh" $SAVED_ARGS
     fi
     ;;
 esac
 
 say() { printf '%s\n' "$*"; }
+
+# ── 回滚：切到版本容器里已经装过的某一版 ────────────────────────────
+#
+# 只做三件事：切软链（dsh-go-purge-full → ...-versions/<版本>）、把 profile 里那条
+# 插件链接重挂到这一版、提示重启。不打补丁、不碰引擎文件——回滚要快、要可控。
+if [ -n "$ROLLBACK_TO" ]; then
+  say ""
+  say "════════════════════════════════════════"
+  say " dsh-go-purge-full 回滚到 $ROLLBACK_TO"
+  say "════════════════════════════════════════"
+  say ""
+  if [ ! -f "$HERE/lib/versions.js" ]; then
+    printf '✖ 这里没有 lib/versions.js，回滚需要完整的插件仓库目录：%s\n' "$HERE" >&2
+    exit 1
+  fi
+  if ! RB_OUT=$(node "$HERE/lib/versions.js" rollback "$DSH_ROOT" "$ROLLBACK_TO" 2>&1); then
+    printf '%s\n' "$RB_OUT" | sed 's/^/  /'
+    exit 1
+  fi
+  RB_DIR="$DSH_ROOT/dsh-go/plugins/dsh-go-purge-full-versions/$ROLLBACK_TO"
+  say "  ✔ 原生界面目录已切到 $ROLLBACK_TO"
+  say "    $DSH_ROOT/dsh-go/plugins/dsh-go-purge-full → dsh-go-purge-full-versions/$ROLLBACK_TO"
+  say ""
+  # profile 里那条插件链接也得跟着换，否则引擎加载的还是上一版
+  if command -v dsh >/dev/null 2>&1; then
+    say "▸ 把 profile「$PROFILE」的插件链接重挂到这一版"
+    if RB_PROFILE=$(dsh plugin --profile "$PROFILE" add "$RB_DIR" 2>&1); then
+      printf '%s\n' "$RB_PROFILE" | grep -v '^__RESULT__ ' | sed 's/^/  /'
+      say "  ✔ 插件已指向 $ROLLBACK_TO"
+    else
+      printf '%s\n' "$RB_PROFILE" | grep -v '^__RESULT__ ' | sed 's/^/  /'
+      say "  ⚠ profile 重挂失败（多半是写锁超时）。界面那份已经切过去了；"
+      say "    等十几秒重跑一次：sh \"$HERE/install.sh\" --rollback $ROLLBACK_TO"
+    fi
+  else
+    say "  ⚠ 找不到 dsh 命令：profile 没重挂（只切了原生界面目录）"
+  fi
+  say ""
+  say "▸ 最后一步：从屏幕最底下往上划一下调出「最近任务」，"
+  say "  把 App 卡片往上划掉，再点图标打开——回滚才会生效。"
+  say ""
+  say "  想再升级：在仓库目录重跑 sh install.sh。"
+  say ""
+  exit 0
+fi
 
 # ── 读机器可读结果行 ────────────────────────────────────────────────
 # purge-patch.mjs 每次结束会打一行「__RESULT__ {json}」。本脚本只看这一行判断走哪个分支。
@@ -374,77 +456,50 @@ fi
 # 可能掐断命令的步骤。顺序反过来会出现「插件装上了、目录没建」——用户拿到一个
 # 既没有胶囊也没有面板的插件，连点哪儿修都找不到。
 #
+# 版本容器（v1.6.3 起）：实体放 dsh-go-purge-full-versions/<版本>/，
+# dsh-go-purge-full 是指向 current 的软链。每版各留一份实体，装坏了
+# `sh install.sh --rollback <版本>` 一条命令切回去；老布局（真目录）会先自动迁进来。
+# 具体落盘逻辑在 lib/versions.js，面板更新走的是同一份（lib/sync.js 调它）。
+#
 # 这里出过一次严重事故：老实现是 rm -rf 然后逐个 ln，中途失败就留下一个残缺目录。
 # App 启动时逐个读这个目录里的文件，读不到 LICENSE 就把整个 runtime 拉黑、
 # 连安全模式都起不来（safe mode 只换 profile，这一层是全局扫的）。
-# 所以下面改成「先建到 .tmp、逐个校验、全部通过再整体换」：
-#   ① 任何一个文件建好读不到，就整批放弃，旧目录原样不动；
-#   ② 换上去用 mv（同一文件系统内是原子操作），不留下半截状态；
-#   ③ 源目录落在 /tmp 这类临时位置时改为复制——否则临时目录一清，软链全部悬空。
+# 所以 lib/versions.js 里仍是「先建到 .tmp、逐个校验、全部通过再整体换」：
+#   ① 任何一个文件没拷成/读不到，就整批放弃，旧版本目录原样不动；
+#   ② 换上去用 rename（同一文件系统内是原子操作），不留下半截状态；
+#   ③ 复制而不是软链到仓库——仓库被删、被移走，这个目录仍然完整，App 照常启动。
 if [ -f /etc/dsh-app/runtime.json ]; then
-  NATIVE="$DSH_ROOT/dsh-go/plugins/dsh-go-purge-full"
-  NEW="$NATIVE.tmp.$$"
-  OLD="$NATIVE.old.$$"
-  say "▸ 第 2 步 / 4：建原生界面目录"
-  say "  $NATIVE"
+  say "▸ 第 2 步 / 4：建原生界面目录（版本容器）"
   say ""
-
-  # 一律复制，不做软链。
-  #
-  # 以前的实现是软链到仓库——好处是 git pull 之后插件自动就是新的。
-  # 代价太大：仓库目录一被删/一被移走，11 条软链全悬空，App 启动时读不到
-  # LICENSE 就把整个 runtime 拉黑，侧边栏全灰、App 内终端点不开，
-  # 普通用户唯一的出路是重装 App，历史对话全丢。
-  # 复制只需要 1.1 MB，换来的是「仓库没了也照常启动」。
-
-  rm -rf "$NEW"
-  mkdir -p "$NEW" || die "建不了临时目录：$NEW"
-  LINKED=0
-  FAILED=""
-  # 清单里不放 assets：那份明文只在本机开发时用（改分类要从它 embed 出密文），
-  # 运行时读的是 lib/categories-table.json，明文不进 git 也不进 npm 包。
-  # 以前把它列成必需项，全新 clone 和 npm 包里都没有它，第 2 步会直接 die。
-  for f in LICENSE NOTICE README.md CHANGELOG.md cordis.patch.yml docs install.sh lib patches prompt-packs skills package.json; do
-    if [ ! -e "$HERE/$f" ]; then
-      FAILED="$FAILED $f(源里没有)"
-      continue
-    fi
-    # 不能 `cp ... 2>/dev/null`：set -e 下 cp 一失败就整个脚本静默退出（stderr 还被吞了），
-    # 用户只看到输出停在「第 2 步 / 4」，不知道发生了什么，还留下 .tmp.<pid> 残骸。
-    # 用 if 兜住，失败记进 FAILED 继续下一项，最后统一报。
-    if ! cp -R "$HERE/$f" "$NEW/$f" 2>/dev/null; then
-      FAILED="$FAILED $f(复制失败)"
-      continue
-    fi
-    if [ -r "$NEW/$f" ]; then
-      LINKED=$((LINKED+1))
-    else
-      FAILED="$FAILED $f(建好读不到)"
-    fi
-  done
-
-  if [ -n "$FAILED" ]; then
-    rm -rf "$NEW"
-    say "  ⚠ 这些没弄好：$FAILED"
-    say "  ⚠ 已经放弃替换，原来的 $NATIVE 一点没动"
-    die "第 2 步失败，原生目录保持原样"
+  if [ ! -f "$HERE/lib/versions.js" ]; then
+    die "这里没有 lib/versions.js，装不了原生界面目录：$HERE"
   fi
-
-  if [ -e "$NATIVE" ]; then
-    mv "$NATIVE" "$OLD" || { rm -rf "$NEW"; die "挪不开旧目录，已放弃替换"; }
+  # 版本目录、BUILDINFO.json、current 软链、旧版本清理都由 lib/versions.js 负责
+  if ! VC_OUT=$(node "$HERE/lib/versions.js" install "$DSH_ROOT" "$HERE" --keep "$KEEP" --source "install.sh" 2>&1); then
+    printf '%s\n' "$VC_OUT" | sed 's/^/  /'
+    die "第 2 步失败，原来的原生目录一点没动"
   fi
-  if ! mv "$NEW" "$NATIVE"; then
-    [ -e "$OLD" ] && mv "$OLD" "$NATIVE"
-    rm -rf "$NEW"
-    die "替换原生目录失败，已还原"
+  VC_VER=$(printf '%s\n' "$VC_OUT" | sed -n 's/^VERSION=//p' | head -1)
+  VC_DIR=$(printf '%s\n' "$VC_OUT" | sed -n 's/^VERSION_DIR=//p' | head -1)
+  VC_MIG=$(printf '%s\n' "$VC_OUT" | sed -n 's/^MIGRATED=//p' | head -1)
+  VC_PRUNE=$(printf '%s\n' "$VC_OUT" | sed -n 's/^PRUNED=//p' | head -1)
+  if [ -n "$VC_MIG" ]; then
+    say "  · 旧布局迁移：原来的整个目录已挪进版本容器（$VC_MIG）"
   fi
-  rm -rf "$OLD"
-
-  say "  ✔ $LINKED 项就位（复制，共约 1.1 MB）"
+  say "  ✔ $VC_VER 就位（复制，共约 1.1 MB）"
+  say "    实体：$VC_DIR"
+  say "    软链：$DSH_ROOT/dsh-go/plugins/dsh-go-purge-full → dsh-go-purge-full-versions/$VC_VER"
+  if [ -n "$VC_PRUNE" ]; then
+    say "  · 清掉多余旧版本：$VC_PRUNE（--keep $KEEP）"
+  fi
+  say ""
+  say "  版本容器里每版各留一份实体：装坏了回滚一条命令——"
+  say "    sh \"$HERE/install.sh\" --rollback <版本>"
+  say "  现有版本：node \"$HERE/lib/versions.js\" list \"$DSH_ROOT\""
   say ""
   say "  这里是一份完整副本，不是指向仓库的快捷方式——仓库以后被删、被移走，"
   say "  这个目录仍然完整，App 照常启动。代价是 git pull 之后要再同步一次；"
-  say "  点面板上的「更新」会自动做这件事。"
+  say "  点面板上的「更新」会自动做这件事（也会落成版本容器里的新一版）。"
   say ""
 else
   say "（这台机器没有 dsh-go 桥接，跳过原生界面目录）"

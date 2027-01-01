@@ -1,3 +1,9 @@
+## 1.6.3 — 2027-01-01
+
+- 配置守护（`lib/config-guard.js`，`configGuard` 默认开）：宿主切换模型时会把 profile 的 `cordis.patch.yml` 整份重写（实测 19 KB → 166 字节，只剩模型选择那一行），provider / `apiKeyEnv` / 审批 / 沙箱全被吃掉。插件启动时对这份文件做内容快照（`$DSH_HOME/dsh-purge/config-guard/`，留最近 20 份），发现体积暴跌且只剩模型选择类条目时自动合并恢复：保留你刚选的新模型，其余 entry 从上一份正常快照补回。判据看 key 集合而不只看体积——用户自己删掉几条配置也让体积变小，那种情况只留快照、不改回文件。每次恢复/保留都写进 `guard.log`，`/purge configguard [status|on|off|history|restore]` 可看记录、关开关、手动恢复。
+- 版本容器 + 一条命令回滚（`lib/versions.js`、`install.sh`）：插件实体改放 `~/.dsh/dsh-go/plugins/dsh-go-purge-full-versions/<版本>/`，`plugins/dsh-go-purge-full` 永远是指向 current 的软链；老「原地覆盖」布局首次安装自动迁进版本目录。每版写 `BUILDINFO.json`（版本 / 构建时间 / 安装器 sha256）。新增 `sh install.sh --rollback <版本>`（切软链 + 把 profile 的插件链接重挂到这一版 + 提示重启）与 `--keep N`（默认保留 3 版，current 永远保留）。面板「更新」也走同一份逻辑（`lib/sync.js` 改成调用 `lib/versions.js`），所以按钮更新之后同样能回滚。profile 链接机制、`dsh plugin add` 行为与 dsh 0.3.0-rc.2 上的表现不变。
+- 测试：新增 `test/config-guard.test.js`（快照 / 合并恢复 / 用户自删不乱恢复 / 空文件整份恢复 / 关闭开关 / 20 份上限 / 手动恢复 / 合并函数）与 `test/versions.test.js`（版本容器落盘与 BUILDINFO / 同版本重装 / `--keep` / 回滚 / 老布局迁移 / 缺文件整批放弃 / CLI 三个子命令 / `install.sh --rollback` 端到端）。
+
 ## 1.6.2 — 2027-01-01
 
 - 修复 `#74 ASSEMBLE_BEFORE_PRESTEP` 在手机端 `/opt/dsh` 引擎上未命中（72/73 挂「有 1 条补丁需要处理」）：原来只有一条精确两行字面量锚点（要求 `\t\t` 缩进、`claim` 紧接 `this.model.current()`），手机端 `dsh-agent-loop/lib/index.js` 的缩进/换行/变量名写法稍有差异就对不上。现改为两条带负向预查的正则锚点：
